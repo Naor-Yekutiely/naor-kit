@@ -1,13 +1,13 @@
 # subagents-conductor
 
-![conductor demo: three subagents working, replying to main, then the stage clears](assets/demo.gif)
+![conductor demo: three subagents working with their model, effort and tokens; clicking one opens its transcript, back to main, stopping another, then the rest reply to main and the stage clears](assets/demo.gif)
 
 A Claude Code mod that turns the subagent list under the prompt into a live pixel-art stage: a Claude-logo
 conductor yelling at its subagents, one coloured figure per agent, and wires that light up while they work.
 
 At a glance, for every subagent:
 - **what it's doing right now**: 💻 command, 🔍 search, 📄 read, 📝 edit, 💭 thinking
-- **how long** it has been running, its step count, model and tokens
+- **how long** it has been running, its step count, model, effort and tokens
 - **health**: 🚨 stuck (no progress for 60 s, or one tool call running over 5 min), 🧟 zombie (nothing for 10 min), 💤 waiting
 - **the final reply** flying back to main as a 📨 envelope
 

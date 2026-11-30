@@ -1,9 +1,37 @@
-import { expect, test } from 'claude-code/testing'
-import { conductorTop, firedLane, health, layoutFor, pose, shoutLine, shoutTarget, stage } from './register'
+import { expect, mock, test } from 'claude-code/testing'
+import { conductorTop, effortLabel, effortOf, firedLane, health, layoutFor, pose, shoutLine, shoutTarget, stage } from './register'
 import type { Track } from '../types'
 
 const NOW = 1_000_000
 const t = (o: Partial<Track>): Track => ({ description: 'x', color: 0xa78bfa, status: 'running', startedAt: NOW - 30_000, phase: 'think', phaseAt: NOW, lastAt: NOW, tokens: 0, steps: 1, ...o })
+
+test('effort: what the last request sent, else what the agent was set to', () => {
+  expect(effortOf({ effort: 'low' })).toBe('low') // no request yet
+  expect(effortOf({ effort: 'low', lastRequest: { effort: 'medium' } })).toBe('medium')
+  expect(effortOf({ effort: 'high', lastRequest: {} })).toBeUndefined() // a model that takes none: show none
+})
+
+test('effort label: a level, or a thinking budget in tokens', () => {
+  expect(effortLabel('xhigh')).toBe('xhigh effort')
+  expect(effortLabel(8000)).toBe('8.0k token budget')
+  expect(effortLabel(0)).toBe('0 token budget') // a budget of none is still a setting
+  expect(effortLabel(undefined)).toBeUndefined()
+})
+
+test('the heartbeat stores each agent\'s effort on its lane', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  mock.store(on)
+  on('command.register', () => ({ value: undefined }) as any)
+  on('session.start', (_, e: any) => e)
+  const lanes: Record<string, Track> = {}
+  const agent = (id: string, o: object) => ({ id, kind: 'local_agent', status: 'running', description: id, startTime: NOW, tokenCount: 0, ...o })
+  on('agent.list', () => ({ value: [agent('a', { effort: 'high', lastRequest: { effort: 'medium' } }), agent('b', { effort: 8000 })] }) as any)
+  on('state.set', (_, e: any) => (e.key === 'tracks' && Object.assign(lanes, e.value), { value: { isSet: true, version: 2 } }) as any)
+  await $.session.start({ cwd: '/' } as any)
+  await clock.advance(500)
+  expect(lanes.a?.effort).toBe('medium')
+  expect(lanes.b?.effort).toBe(8000)
+})
 
 test('health: working, waiting, stuck, zombie, done', () => {
   expect(health(t({}), NOW)).toBe('working')
@@ -149,7 +177,7 @@ test('the stage draws under the hint line, big and small; its agents leave the l
   on('clock.now', () => ({ value: NOW }))
   on('state.get', (_, e: any) => ({
     value: e.key === 'tracks'
-      ? { value: { a: t({ description: 'Run the tests', phase: 'tool', tool: 'Bash', action: 'Bash: npm test', model: 'claude-haiku-5-5', tokens: 12400 }), b: t({ description: 'Search logs', lastAt: NOW - 90_000, steps: 7 }) }, version: 1 }
+      ? { value: { a: t({ description: 'Run the tests', phase: 'tool', tool: 'Bash', action: 'Bash: npm test', model: 'claude-haiku-5-5', effort: 'high', tokens: 12400 }), b: t({ description: 'Search logs', lastAt: NOW - 90_000, steps: 7, effort: 8000 }) }, version: 1 }
       : e.key === 'size' ? { value: view, version: 1 } : { value: 4, version: 1 },
   }))
   const hint = () => $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: true, hint: 'esc to interrupt' } as any })
@@ -157,7 +185,8 @@ test('the stage draws under the hint line, big and small; its agents leave the l
   const big = await hint()
   expect((await big.find({ type: 'Text', text: /💻/ }))?.text).toBe('💻 ') // its own lead cell, beside the figure
   expect(await big.find({ type: 'Text', text: /📣 faster!/ })).toBeDefined()
-  expect(await big.find({ type: 'Text', text: /haiku-5-5 · 12\.4k tokens/ })).toBeDefined()
+  expect(await big.find({ type: 'Text', text: /haiku-5-5 · high effort · 12\.4k tokens/ })).toBeDefined()
+  expect(await big.find({ type: 'Text', text: /8\.0k token budget · 0 tokens/ })).toBeDefined()
   expect(await big.find({ type: 'Text', text: /STUCK/ })).toBeDefined()
   expect((await big.find({ type: 'Raster', key: 'stage' }))?.props.rows).toBe(8)
   expect(await big.find({ type: 'Button', key: 'open-a' })).toBeDefined()

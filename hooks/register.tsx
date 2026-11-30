@@ -95,6 +95,12 @@ export function describeTool(name: string, input: unknown): string {
   return arg ? `${short}: ${arg.replace(/\s+/g, ' ')}` : short
 }
 
+// Once a request went out, its effort is the truth: absent there means the model took none, so the set one never applied.
+export const effortOf = (a: { effort?: string | number; lastRequest?: { effort?: string | number } }) => (a.lastRequest ? a.lastRequest.effort : a.effort)
+
+// A number is a thinking budget in tokens, not a level.
+export const effortLabel = (e?: string | number) => (e == null ? undefined : typeof e === 'number' ? `${kTokens(e)} token budget` : `${e} effort`)
+
 export function age(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000))
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`
@@ -303,7 +309,7 @@ export const register: Register = on => {
             const finishedAt = base.repliedAt ?? doneAt
             if (finishedAt !== undefined && (doneAt !== undefined || base.reply !== undefined) && now - finishedAt > SHOW_DONE_MS) continue
             const moved = a.tokenCount !== base.tokens
-            out[a.id] = { ...base, status: a.status, model: a.model, tokens: a.tokenCount, lastAt: moved ? now : base.lastAt, doneAt }
+            out[a.id] = { ...base, status: a.status, model: a.model, effort: effortOf(a), tokens: a.tokenCount, lastAt: moved ? now : base.lastAt, doneAt }
           }
           visible = Object.keys(out).length > 0
           return out
@@ -444,7 +450,7 @@ export const register: Register = on => {
       const detail = (
         <Text wrap="truncate" dimColor>
           {'   '}
-          {[t.model?.replace(/^claude-/, ''), `${kTokens(t.tokens)} tokens`, t.prevAction && `prev step: ${t.prevAction}`].filter(Boolean).join(' · ')}
+          {[t.model?.replace(/^claude-/, ''), effortLabel(t.effort), `${kTokens(t.tokens)} tokens`, t.prevAction && `prev step: ${t.prevAction}`].filter(Boolean).join(' · ')}
         </Text>
       )
       return [lead(shout, false), lead(title, false), lead(doing, true), lead(detail, false)]
