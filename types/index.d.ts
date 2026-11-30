@@ -9,6 +9,7 @@ export type Track = {
   tokens: number
   steps: number
   model?: string
+  effort?: string | number
   tool?: string
   action?: string
   prevAction?: string
