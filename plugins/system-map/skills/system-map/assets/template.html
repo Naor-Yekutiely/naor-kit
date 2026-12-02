@@ -455,7 +455,7 @@ const E = [
  ['scheduler-rdb','scheduler','rdb','writes dashboards · stats', 0, null, (B, g) => [g.mx, bottom(B.scheduler) + 15]],
  ['scheduler-storage','scheduler','storage','reports'],
  ['erp-scheduler','erp','scheduler','nightly import'],
- ['user-web','user','web',''],
+ ['user-web','user','web','', 0, B => [[B.user.x, B.user.y + B.user.h / 2], [12, B.user.y + B.user.h / 2], [12, B.web.y + B.web.h / 2], [B.web.x, B.web.y + B.web.h / 2]]], // along the left edge, clear of the band titles
  ['web-api','web','api',''],
  ['api-rdb','api','rdb','parcels · dashboard', 0, null, (B, g) => [g.mx, bottom(B.api) + 15]],
  ['scanners-agent','scanners','agent',''],
@@ -490,18 +490,21 @@ for (const [name, sub, y0, y1, fill, col] of bands) {
   bandText.push([{x:24, y:y0 * KY + 26, class:'band-label', fill:col, ...halo}, name], [{x:24 + name.length * 10.4 + 14, y:y0 * KY + 26, class:'band-sub', ...halo}, sub]);
 }
 
+// how far from a box's corner an arrow may leave or land: a quarter of its width, 10 to 30 px
+const inset = w => Math.max(10, Math.min(30, w / 4));
 function anchors(a, b, dx = 0) {
   const ax1 = a.x + a.w, bx1 = b.x + b.w, ay1 = a.y + a.h, by1 = b.y + b.h;
   if (ay1 <= b.y || by1 <= a.y) { // vertical relation
     const down = ay1 <= b.y;
     const ya = down ? ay1 : a.y, yb = down ? b.y : by1;
-    const lo = Math.max(a.x, b.x) + 10, hi = Math.min(ax1, bx1) - 10;
+    const lo = Math.max(a.x + inset(a.w), b.x + inset(b.w)), hi = Math.min(ax1 - inset(a.w), bx1 - inset(b.w));
     if (lo <= hi) {
       const narrow = a.w <= b.w ? a : b;
       const x = clamp(narrow.x + narrow.w / 2 + dx, lo, hi);
       return {d:`M${x},${ya} L${x},${yb}`, mx:x, my:(ya + yb) / 2};
     }
-    const xa = clamp(b.x + b.w / 2, a.x + 14, ax1 - 14), xb = clamp(a.x + a.w / 2, b.x + 14, bx1 - 14);
+    // a curved arrow also leaves and lands well inside its boxes, never at a corner
+    const xa = clamp(b.x + b.w / 2, a.x + inset(a.w), ax1 - inset(a.w)), xb = clamp(a.x + a.w / 2, b.x + inset(b.w), bx1 - inset(b.w));
     const my = (ya + yb) / 2;
     return {d:`M${xa},${ya} C${xa},${my} ${xb},${my} ${xb},${yb}`, mx:Math.max(xa, xb) + 2, my:my + 4};
   }

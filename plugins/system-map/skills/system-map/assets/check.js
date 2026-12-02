@@ -28,11 +28,24 @@ document.fonts.ready.then(() => { const out = new Set(); try {
     // active arrows must not run underneath a box (other than their own ends)
     const lit = [...Object.values(EDGES).filter(e => e.p.classList.contains('on') && shown(e.p)).map(e => ({p:e.p, skip:[byId[e.f], byId[e.t]].map(n => n.t), n:e.id})),
                  ...[...extLayer.querySelectorAll('path')].map(p => ({p, skip:null, n:'pop-out arrow'}))];
-    // a label must not have another lit arrow running through its text
+    // no lit arrow, its own included, may run through or brush a label
     for (const t of [...svg.querySelectorAll('text.elabel')].filter(t => t.textContent && shown(t))) { const b = t.getBBox();
-      for (const {p, n} of lit) { const e = Object.values(EDGES).find(x => x.p === p); if (e && e.lab === t) continue;
-        const L = p.getTotalLength(); let k = 0; for (let i = 0; i <= 200; i++) { const q = p.getPointAtLength(L * i / 200); if (q.x > b.x + 1 && q.x < b.x + b.width - 1 && q.y > b.y + 1 && q.y < b.y + b.height - 1) k++; }
-        if (k) out.add(`${state}: arrow ${n} crosses label "${t.textContent}"`); } }
+      for (const {p, n} of lit) {
+        const L = p.getTotalLength(); let k = 0; for (let i = 0; i <= 200; i++) { const q = p.getPointAtLength(L * i / 200); if (q.x > b.x - 3 && q.x < b.x + b.width + 3 && q.y > b.y - 2 && q.y < b.y + b.height + 2) k++; }
+        if (k) out.add(`${state}: arrow ${n} crosses or touches label "${t.textContent}"`); } }
+    // no arrow may run through or brush a band title (every drawn arrow, lit or not: they are always visible)
+    for (const e of Object.values(EDGES).filter(e => shown(e.p))) { const L = e.p.getTotalLength();
+      for (const t of bandT) { const b = t.b; let k = 0;
+        for (let i = 0; i <= 300; i++) { const q = e.p.getPointAtLength(L * i / 300); if (q.x > b.x - 8 && q.x < b.x + b.width + 8 && q.y > b.y - 6 && q.y < b.y + b.height + 6) k++; }
+        if (k) out.add(`arrow ${e.id} runs through or next to a band title (${detail ? "full detail" : "high level"})`); } }
+    // an arrow must land well inside its target box: not at a corner, and not sliding in at a shallow angle
+    for (const {p, skip, n} of lit) { if (!skip) continue; const e = Object.values(EDGES).find(x => x.p === p); const r = byId[e.t];
+      const L = p.getTotalLength(), end = p.getPointAtLength(L), pre = p.getPointAtLength(Math.max(0, L - 12));
+      const onTopOrBottom = Math.abs(end.y - r.y) < 2 || Math.abs(end.y - (r.y + r.h)) < 2;
+      const inX = Math.min(end.x - r.x, r.x + r.w - end.x), insetY = Math.min(end.y - r.y, r.y + r.h - end.y);
+      if (onTopOrBottom ? inX < Math.max(10, Math.min(30, r.w / 4)) - 0.5 : insetY < Math.min(12, r.h / 4)) out.add(`${state}: arrow ${n} lands at a corner of ${r.t}`);
+      const dx = Math.abs(end.x - pre.x), dy = Math.abs(end.y - pre.y);
+      if (onTopOrBottom ? dx > dy : dy > dx) out.add(`${state}: arrow ${n} enters ${r.t} at a shallow angle`); }
     for (const {p, skip, n} of lit) { const L = p.getTotalLength();
       for (const r of [...nodes, ...ext]) { if (skip && skip.includes(r.n)) continue;
         let inside = 0; for (let k = 4; k < 97; k++) { const q = p.getPointAtLength(L * k / 100); if (q.x > r.b.x + 3 && q.x < r.b.x + r.b.width - 3 && q.y > r.b.y + 3 && q.y < r.b.y + r.b.height - 3) inside++; }
