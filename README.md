@@ -20,7 +20,7 @@ It spends **no tokens**: it only reads the agent list and the subagents' own ste
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install conductor --marketplace Naor-Yekutiely/subagents-conductor
+/plugin install subagents-conductor --marketplace Naor-Yekutiely/subagents-conductor
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope loads it in every session).
@@ -28,14 +28,14 @@ Answer `y` to add the marketplace, then pick a scope (user scope loads it in eve
 From a shell:
 
 ```
-claude plugin install conductor --marketplace Naor-Yekutiely/subagents-conductor
+claude plugin install subagents-conductor --marketplace Naor-Yekutiely/subagents-conductor
 ```
 
 ## Update
 
 ```
 claude plugin marketplace update subagents-conductor
-claude plugin update conductor@subagents-conductor
+claude plugin update subagents-conductor@subagents-conductor
 ```
 
 ## Use

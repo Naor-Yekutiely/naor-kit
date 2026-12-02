@@ -22,6 +22,6 @@ export type Size = 'big' | 'small'
 
 declare module 'claude-code' {
   interface PluginState {
-    conductor: { tracks: Record<string, Track>; tick: number; size: Size }
+    'subagents-conductor': { tracks: Record<string, Track>; tick: number; size: Size }
   }
 }

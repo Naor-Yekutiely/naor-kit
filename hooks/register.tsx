@@ -3,9 +3,9 @@ import type { Register } from 'claude-code'
 
 import type { Size, Track } from '../types'
 
-const tracks = atom({ plugin: 'conductor', key: 'tracks' } as const, {} as Record<string, Track>)
-const tick = atom({ plugin: 'conductor', key: 'tick' } as const, 0)
-const size = atom({ plugin: 'conductor', key: 'size' } as const, 'big' as Size)
+const tracks = atom({ plugin: 'subagents-conductor', key: 'tracks' } as const, {} as Record<string, Track>)
+const tick = atom({ plugin: 'subagents-conductor', key: 'tick' } as const, 0)
+const size = atom({ plugin: 'subagents-conductor', key: 'size' } as const, 'big' as Size)
 
 // The engine's interim report when an agent pauses on its own background work: not the real reply.
 const INTERIM = /^This agent has not reported yet/
