@@ -1,6 +1,6 @@
 ---
 name: system-map
-description: Build an interactive "live map" architecture explainer for a software system and publish it as a Claude artifact (HTML). Use it when the user asks for a system design or architecture overview, an architecture explainer or walkthrough, a "how does X work" page, a component map, or onboarding material on a system's architecture for engineers or non-engineers (CS, SRE, PMs). The page has a clickable map in levels with a High level / Full detail toggle, side panels with what each part does, pop-outs for outside systems, and optional tabs: animated flows, a 24-hour job clock, deployments, and a quiz.
+description: Build an interactive "live map" architecture explainer for a software system and publish it as a Claude artifact (HTML). Use it when the user asks for a system design or architecture overview, an architecture explainer or walkthrough, a "how does X work" page, a component map, or onboarding material on a system's architecture for engineers or non-engineers (CS, SRE, PMs). The page has a clickable map in levels with a High level / Full detail toggle, side panels with what each part does, pop-outs for outside systems, and optional tabs: animated flows, step-by-step releases and rollbacks, a 24-hour job clock, deployments, and a quiz.
 ---
 
 # System map
@@ -16,6 +16,7 @@ Ask with AskUserQuestion in a single call. Skip any question the request already
 1. **Tabs** (multiSelect). System map is always included; don't list it as an option. The options are:
    - *Play a flow*: animated end-to-end stories.
    - *A day in <system>*: a 24-hour clock of the scheduled jobs. Offer it only if the system has scheduled or batch work.
+   - *Ship a change*: a release stepped through the way production sees it (which copies run which version, where requests go, a dropped-requests counter), plus what happens when it fails and how a rollback works. Offer it whenever the system is deployed as a running service; it is usually worth including.
    - *Where it runs*: regions, clusters, environments and counts.
    - *Quiz*: 5–8 click-the-box questions.
 2. **Purpose.** Is it a live walkthrough in a meeting, onboarding material people read alone, or a reference page people come back to? A walkthrough needs strong flows and a short intro. A reference page needs richer panels and fewer flows.
@@ -31,6 +32,7 @@ Ask with AskUserQuestion in a single call. Skip any question the request already
   - The outside systems each component talks to.
   - Every scheduled job, with its schedule, if the clock tab is on.
   - The real counts, if the "Where it runs" tab is on.
+  - How a release happens, if the "Ship a change" tab is on: what starts it, the pipeline stages, how migrations run, how new copies are health-checked and get traffic, how old ones drain, how a rollback is done, and what a rollback does not undo (usually the database).
 - Group everything into **2–4 levels**, which become the horizontal bands. Examples: global / regional / customer, or edge / core / data.
 - Show the user a short inventory and wait for a reply. It should contain:
   - The levels and their components, one line each.
@@ -60,6 +62,7 @@ Copy `assets/template.html` to the scratchpad, rename it after the system, and c
 | `FLOWS` | 3–5 stories of 5–10 steps each, each with a `name` and a one-line `blurb`. Each step lights `n` nodes and/or `e` edges and has a 1–2 sentence caption `c`. Use `alarm` to show a failure. |
 | `Q` | 5–8 questions; `a` is the list of correct node ids, `why` the one-line explanation shown after answering. |
 | `EV`, `TZ_OFFSET`, `TZ_LABEL`, `TZ_NAME`, `EVERY_MIN` | Clock events: `arc` for a time range, `pt` for a moment, `every` for a repeating job, `ring` for continuous work. Times are local, and every description gives UTC in brackets. Also set the zone constants, the slider's start `value`, `aria-label` and `setTime(...)`, the clock legend, the intro text and the “Quiet hours” text. `TZ_OFFSET` may be fractional (5.5); with daylight saving, use the offset for the date the page is presented and say which in the intro. |
+| `DEPLOY`, `DEPLOYS` | The *Ship a change* tab. `DEPLOY` names its boxes: `client`, `edge` (each `[title, subtitle]`), `front` (the service that takes requests, up to 4 copies), `back` (an optional second service, up to 2 copies; give `back:[]` in every step to hide it), `db`, and `who` ("Players are on v42"). `DEPLOYS` holds 3–5 stories: a normal release, a failure that stops it before new code runs, a new copy that fails its health check, and a rollback. Each story has its own `stages` list and steps that state the **whole picture**: `at` (a stage key), `front` and `back` as `[version, state]` pairs (`serving`, `starting`, `checking`, `draining`, `stopped`, `failed`, `erroring`, or `''` for an empty slot; keep each copy in the same slot across steps), `db` (one line), `dbs` (`hot` or `bad`), `h` title, `c` caption, `why` (the one-line point), `fail` on a failed stage, and `done` on the last step. |
 | `LIVE`, `IDLE`, the `#realms` section and its render code | Deployments that serve users, with counts, and idle ones. Offer this tab only when the system has several deployments worth comparing. |
 | Band and tab names | Level names in the filter chips (`Global` / `Region` / `Customer`) and in `LV`. |
 
@@ -93,7 +96,7 @@ A dropped tab's section and code may stay; they are hidden and run harmlessly. I
 
 ## Step 4: Check the layout (required)
 
-Run `bash <skill dir>/assets/check.sh <page.html> <shots-dir>`. It walks every state: both detail levels, every filter, every node click with its pop-outs, and every flow step. It prints `CHECK` followed by one line per problem, and saves screenshots. Besides overlaps and clipping, it reports arrows that touch a label (not only cross it), arrows that land at a box corner or slide in at a shallow angle, and arrows that run through or right next to a band title.
+Run `bash <skill dir>/assets/check.sh <page.html> <shots-dir>`. It walks every state: both detail levels, every filter, every node click with its pop-outs, and every flow step. It prints `CHECK` followed by one line per problem, and saves screenshots. It also steps through every release story, checking that each stage exists, the copy counts fit, and no text is clipped. Besides overlaps and clipping, it reports arrows that touch a label (not only cross it), arrows that land at a box corner or slide in at a shallow angle, and arrows that run through or right next to a band title.
 
 - **Fix the layout until the output is only `CHECK`.** Move boxes, widen gaps, shorten labels or subtitles, or use a `labelPos` or `via`. Never shrink the text. If the map is crowded, make it bigger: raise `KX`/`KY`, the band ranges and the SVG `viewBox` height.
 - An arrow between bands has to cross each band's top edge somewhere. Keep that crossing clear of the band title and subtitle: route it along the far left edge (a `via` at x ≈ 12), or anywhere right of the subtitle.

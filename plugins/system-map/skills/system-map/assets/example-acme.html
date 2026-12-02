@@ -204,6 +204,44 @@ code, .mono { font: 0.82rem var(--mono); background: var(--bg); padding: 1px 5px
 .feedback.ok { color: var(--ok) } .feedback.no { color: var(--hot) }
 footer { margin-top: 26px; color: var(--muted); font-size: 0.82rem }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* ---------- Ship a change (deploy tab) ---------- */
+.dp-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 900px) { .dp-grid { grid-template-columns: 1fr } }
+.dp-list button { display: block; width: 100%; text-align: left; font: 600 0.9rem var(--display); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer }
+.dp-list button span { display: block; font: 400 0.8rem var(--body); color: var(--muted); margin-top: 2px }
+.dp-list button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent) }
+.dp-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none }
+.dp-stages li { font: 500 0.78rem var(--body); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted) }
+.dp-stages li.done { color: var(--ink); border-color: var(--ok) }
+.dp-stages li.done::before { content: '✓ '; color: var(--ok) }
+.dp-stages li.cur { color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight: 700 }
+.dp-stages li.fail { color: #fff; background: var(--hot); border-color: var(--hot); font-weight: 700 }
+.dp-stages li.fail::before { content: '✕ ' }
+.dp-stages li.skip { text-decoration: line-through; opacity: .5 }
+.dp-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px }
+#dpsvg { width: 100%; height: auto; display: block }
+#dpsvg .bx { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+#dpsvg .t1 { font: 700 13px var(--display); fill: var(--ink) }
+#dpsvg .t2 { font: 500 11px var(--mono); fill: var(--muted) }
+#dpsvg .ln { stroke: var(--edge); stroke-width: 1.5; fill: none }
+#dpsvg .ln.live { stroke: var(--accent) }
+#dpsvg .ln.off { stroke-dasharray: 4 4; opacity: .5 }
+#dpsvg .copy rect { stroke-width: 2 }
+#dpsvg .copy.serving rect { stroke: var(--ok) }
+#dpsvg .copy.starting rect, #dpsvg .copy.checking rect { stroke: var(--accent); stroke-dasharray: 6 4 }
+#dpsvg .copy.draining { opacity: .75 } #dpsvg .copy.draining rect { stroke: var(--edge); stroke-dasharray: 2 3 }
+#dpsvg .copy.stopped { opacity: .28 } #dpsvg .copy.stopped rect { stroke: var(--line) }
+#dpsvg .copy.failed rect, #dpsvg .copy.erroring rect { stroke: var(--hot) }
+#dpsvg .copy.empty { display: none }
+#dpsvg .ver { font: 700 11px var(--mono) } #dpsvg .ver.old { fill: var(--muted) } #dpsvg .ver.new { fill: var(--accent) }
+#dpsvg .st { font: 500 11px var(--body); fill: var(--muted) }
+#dpsvg .copy.failed .st, #dpsvg .copy.erroring .st { fill: var(--hot) } #dpsvg .copy.serving .st { fill: var(--ok) }
+#dpsvg .db.hot rect { stroke: var(--accent); stroke-width: 2.5 } #dpsvg .db.bad rect { stroke: var(--hot); stroke-width: 2.5 }
+#dpsvg .dot { fill: var(--accent) }
+.dp-count { display: flex; gap: 22px; margin: 8px 4px 0; font: 500 0.85rem var(--body); color: var(--muted) }
+.dp-count b { font: 700 1.05rem var(--mono); color: var(--ink) } .dp-count .zero b { color: var(--ok) }
+.dp-cap { margin-top: 14px; min-height: 5.5em } .dp-cap h3 { margin: 0 0 4px; font: 700 1.05rem var(--display) } .dp-cap p { margin: 0 0 6px }
+.dp-cap .why { color: var(--muted); font-size: 0.9rem }
 </style>
 
 <div class="wrap">
@@ -215,9 +253,10 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.82rem }
     <nav class="tabs" role="tablist" aria-label="Views">
       <button role="tab" data-view="map" aria-selected="true">System map <kbd>1</kbd></button>
       <button role="tab" data-view="flows" aria-selected="false">Play a flow <kbd>2</kbd></button>
-      <button role="tab" data-view="clock" aria-selected="false">A day in Acme <kbd>3</kbd></button>
-      <button role="tab" data-view="realms" aria-selected="false">Where it runs <kbd>4</kbd></button>
-      <button role="tab" data-view="quiz" aria-selected="false">Quiz <kbd>5</kbd></button>
+      <button role="tab" data-view="deploy" aria-selected="false">Ship a change <kbd>3</kbd></button>
+      <button role="tab" data-view="clock" aria-selected="false">A day in Acme <kbd>4</kbd></button>
+      <button role="tab" data-view="realms" aria-selected="false">Where it runs <kbd>5</kbd></button>
+      <button role="tab" data-view="quiz" aria-selected="false">Quiz <kbd>6</kbd></button>
     </nav>
   </header>
 
@@ -289,12 +328,27 @@ footer { margin-top: 26px; color: var(--muted); font-size: 0.82rem }
     </div>
   </section>
 
-  <footer><b>Fictional example.</b> Acme Parcel and every number here are made up; it exists to show the look, feel and flow of a live system map. Dashed boxes marked “outside Acme” appear when you click a component that talks to an outside system. Keys: <span class="mono">1–5</span> switch views · <span class="mono">← →</span> step a flow · <span class="mono">Esc</span> clear · <span class="mono">H</span> high level / full detail.</footer>
+  <section class="view" id="deploy" hidden>
+    <h2 style="font:700 1.4rem var(--display);margin:0 0 4px">Ship a change</h2>
+    <p class="hint" style="margin:0 0 16px;max-width:80ch">Step through a release the way production sees it: which copies run which version, where requests go, and what happens when something fails. Each dot is a request; watch the counter of dropped requests.</p>
+    <div class="dp-grid">
+      <div class="dp-list" id="dplist"></div>
+      <div>
+        <ol class="dp-stages" id="dpstages"></ol>
+        <div class="dp-box"><svg id="dpsvg" viewBox="0 0 1000 340" role="img" aria-label="Production during a release: clients, the front door, each service’s copies and the database"></svg>
+          <div class="dp-count"><span>Requests answered <b id="dpok">0</b></span><span class="zero">Dropped <b id="dpdrop">0</b></span><span id="dpver"></span></div></div>
+        <div class="dp-cap" id="dpcap" aria-live="polite"></div>
+        <div class="btnrow"><button class="btn ghost" id="dpback">◀ Back</button><button class="btn" id="dpnext">Next ▶</button><button class="btn ghost" id="dpplay">⏵ Play</button><span class="hint" id="dpn" style="align-self:center"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer><b>Fictional example.</b> Acme Parcel and every number here are made up; it exists to show the look, feel and flow of a live system map. Dashed boxes marked “outside Acme” appear when you click a component that talks to an outside system. Keys: <span class="mono">1–6</span> switch views · <span class="mono">← →</span> step a flow or a release · <span class="mono">Esc</span> clear · <span class="mono">H</span> high level / full detail.</footer>
 </div>
 
 <script>
 // ========== TABS: which views this page has. 'map' is required; delete any others you don't need. ==========
-const TABS = ['map', 'flows', 'clock', 'realms', 'quiz'];
+const TABS = ['map', 'flows', 'deploy', 'clock', 'realms', 'quiz'];
 // ---------- Model ----------
 // Acme Parcel is a FICTIONAL system: a reference for the look, feel and flow of a "live map" explainer.
 const H = 54, W = 170;
@@ -994,6 +1048,123 @@ document.getElementById('realmcols').innerHTML = `
     <div class="idlegrid">${IDLE.map(([r, c, d]) => `<div class="realm"><b>${r}</b><span>${[c, d].filter(Boolean).join(' · ')}</span></div>`).join('')}</div>
   </div>`;
 
+// ---------- Ship a change: releases and rollbacks, step by step ----------
+// Each step states the whole picture: the current stage, every front (API) and back (worker) copy as [version, state], and the database.
+// Copy states: serving · starting · checking · draining · stopped · failed · erroring (serving, but throwing errors) · '' (empty slot)
+const RELEASE = [['pr','Pull request'],['ci','CI checks'],['merge','Merge'],['release','Release starts'],['backup','Backup'],['build','Build image'],['migrate','Migrations'],['start','New copies start'],['health','Health check'],['switch','Traffic moves'],['drain','Old copies stop'],['worker','Scheduler updated'],['verify','Version check · tag']];
+const OLD = 41, NEW = 42;
+// ========== DEPLOY: the boxes of the Ship a change tab. front = the service that takes requests (up to 4 copies); back = an optional second service (up to 2 copies, or [] in every step) ==========
+const DEPLOY = {client:['Customers','web and scanners'], edge:['Load balancer','sends to serving'], front:'API service', back:'Scheduler', db:'Regional database', who:'Customers', NEW};
+const s41 = [[OLD,'serving'],[OLD,'serving'],[NEW,''],[NEW,'']], w41 = [[OLD,'serving'],[NEW,'']];
+const DEPLOYS = [
+ {name:'A normal release', blurb:'v41 → v42, with a database change', stages:RELEASE, steps:[
+  {at:'pr', front:s41, back:w41, db:'schema 17', h:'A pull request', c:'An engineer opens a pull request with the change, including a migration that adds a column.', why:'Customers are on v41 and see nothing of this.'},
+  {at:'ci', front:s41, back:w41, db:'schema 17', h:'CI checks', c:'CI runs every check: lint, types and all the tests.', why:'A red check blocks the merge.'},
+  {at:'merge', front:s41, back:w41, db:'schema 17', h:'Merged, not deployed', c:'The pull request merges to main. Merging never deploys: production changes only when a release starts.', why:'The team chooses the moment, and several merges can ship together.'},
+  {at:'release', front:s41, back:w41, db:'schema 17', h:'The release starts', c:'The release manager starts the <b>release</b> pipeline for the new version.', why:'One button; the rest is automatic.'},
+  {at:'backup', front:s41, back:w41, db:'schema 17 · backup taken', dbs:'hot', h:'Backup first', c:'The pipeline takes a database backup before anything changes.', why:'Whatever happens next, the data can be put back.'},
+  {at:'build', front:s41, back:w41, db:'schema 17', h:'Build the image', c:'The pipeline builds the v42 image. Production is untouched.', why:'A build error stops here, with nothing changed.'},
+  {at:'migrate', front:s41, back:w41, db:'schema 17 → 18', dbs:'hot', h:'Migrations, once', c:'Before any v42 copy starts, the migrations run once: schema 17 becomes 18. They only <b>add</b> (a column, a table), never rename or remove.', why:'So v41, still serving every request, keeps working on schema 18.'},
+  {at:'start', front:[[OLD,'serving'],[OLD,'serving'],[NEW,'starting'],[NEW,'starting']], back:w41, db:'schema 18', h:'New copies start', c:'Two v42 copies start next to the v41 ones. They get no requests yet.', why:'Customers are still served by v41.'},
+  {at:'health', front:[[OLD,'serving'],[OLD,'serving'],[NEW,'checking'],[NEW,'checking']], back:w41, db:'schema 18', h:'Health check', c:'The load balancer calls <code>/health</code> on each new copy until it answers OK: the database answers and the version is right.', why:'A copy that never becomes healthy never gets a request.'},
+  {at:'switch', front:[[OLD,'draining'],[OLD,'draining'],[NEW,'serving'],[NEW,'serving']], back:w41, db:'schema 18', h:'Traffic moves', c:'New requests now go only to v42. The v41 copies take no new requests and finish the ones already in flight.', why:'Nobody is cut off mid-request.'},
+  {at:'drain', front:[[OLD,'stopped'],[OLD,'stopped'],[NEW,'serving'],[NEW,'serving']], back:w41, db:'schema 18', h:'Old copies stop', c:'After the drain time (30 seconds), the v41 copies stop.', why:'Look at the counter: no request dropped.'},
+  {at:'worker', front:[[OLD,'stopped'],[OLD,'stopped'],[NEW,'serving'],[NEW,'serving']], back:[[OLD,'stopped'],[NEW,'serving']], db:'schema 18', h:'Worker updated', c:'The scheduler is updated the same way. Its jobs wait in the database, so a job the old copy didn’t finish is picked up by the new one.', why:'Jobs may wait a few seconds; none are lost.'},
+  {at:'verify', front:[[OLD,'stopped'],[OLD,'stopped'],[NEW,'serving'],[NEW,'serving']], back:[[OLD,'stopped'],[NEW,'serving']], db:'schema 18', done:true, h:'Live', c:'The pipeline checks that <code>/health</code> reports v42, then tags the release.', why:'If any step had failed, v41 would still be serving: the next stories show how.'},
+ ]},
+ {name:'A migration fails', blurb:'the release stops before any new code runs', stages:RELEASE, steps:[
+  {at:'build', front:s41, back:w41, db:'schema 17', h:'Up to the build, all good', c:'Merged, backed up, built: everything as in a normal release.', why:'Production is still entirely v41.'},
+  {at:'migrate', fail:true, front:s41, back:w41, db:'schema 17 · migration rolled back', dbs:'bad', h:'The migration fails', c:'A migration fails, say a new rule that existing rows break. It runs in a transaction, so the database is left exactly as it was.', why:'Nothing half-changed.'},
+  {at:'migrate', fail:true, front:s41, back:w41, db:'schema 17', h:'The release stops', c:'The deploy is marked failed and no v42 copy starts. The pipeline fails and alerts the team.', why:'Customers never noticed: v41 kept serving throughout.'},
+  {at:'migrate', fail:true, front:s41, back:w41, db:'schema 17', h:'Fix and release again', c:'The team fixes the migration in a new pull request and releases again.', why:'A failed release costs a retry, not an outage.'},
+ ]},
+ {name:'A new copy is broken', blurb:'it fails its health check and never gets traffic', stages:RELEASE, steps:[
+  {at:'migrate', front:s41, back:w41, db:'schema 17 → 18', dbs:'hot', h:'Migrations succeed', c:'The release gets past the migrations as usual.', why:'Schema 18 only added things, so v41 is fine with it.'},
+  {at:'start', front:[[OLD,'serving'],[OLD,'serving'],[NEW,'starting'],[NEW,'starting']], back:w41, db:'schema 18', h:'New copies start', c:'The v42 copies start, but a bug (say, a missing setting) makes them crash on start.', why:'They have no traffic yet.'},
+  {at:'health', fail:true, front:[[OLD,'serving'],[OLD,'serving'],[NEW,'failed'],[NEW,'failed']], back:w41, db:'schema 18', h:'Health check fails', c:'<code>/health</code> never answers OK. The platform retries until its timeout, then marks the deploy failed and stops the v42 copies.', why:'Not one request reached v42.'},
+  {at:'health', fail:true, front:s41, back:w41, db:'schema 18', h:'v41 keeps serving', c:'The error tracker already reported the crash. The team fixes it and releases again.', why:'The database stays at schema 18, which is why migrations only add: old code must work on the new schema.'},
+ ]},
+ {name:'A bug after release: roll back', blurb:'v42 is live and wrong; back to v41 in a minute', stages:[['alert','Alert'],['decide','You decide'],['rollback','Roll back'],['start','v41 starts'],['health','Health check'],['switch','Traffic moves'],['drain','v42 stops'],['fix','Fix forward']], steps:[
+  {at:'alert', front:[[NEW,'erroring'],[NEW,'erroring'],[OLD,''],[OLD,'']], back:[[NEW,'serving'],[OLD,'']], db:'schema 18', h:'Something is wrong', c:'v42 is live, and the error tracker reports a new error: some delivery promises come out blank.', why:'Every copy runs v42, so every customer can hit it.'},
+  {at:'decide', front:[[NEW,'erroring'],[NEW,'erroring'],[OLD,''],[OLD,'']], back:[[NEW,'serving'],[OLD,'']], db:'schema 18', h:'Fix forward, or roll back?', c:'If the fix is not a quick one, roll back first and fix calmly afterwards.', why:'A rollback takes about a minute and needs no build.'},
+  {at:'rollback', front:[[NEW,'erroring'],[NEW,'erroring'],[OLD,'starting'],[OLD,'starting']], back:[[NEW,'serving'],[OLD,'starting']], db:'schema 18', h:'Roll back', c:'The on-call engineer redeploys the previous version (v41) of the API service and the scheduler. Its image is still there, so nothing is rebuilt.', why:'One action per service.'},
+  {at:'health', front:[[NEW,'erroring'],[NEW,'erroring'],[OLD,'checking'],[OLD,'checking']], back:[[NEW,'serving'],[OLD,'checking']], db:'schema 18', h:'Health check', c:'The v41 copies must pass <code>/health</code> too, while v42 keeps serving.', why:'A rollback follows the same safe path as a release.'},
+  {at:'switch', front:[[NEW,'draining'],[NEW,'draining'],[OLD,'serving'],[OLD,'serving']], back:[[NEW,'draining'],[OLD,'serving']], db:'schema 18', h:'Traffic moves back', c:'New requests go to v41; the v42 copies finish what they started.', why:'Again, nobody is cut off.'},
+  {at:'drain', front:[[NEW,'stopped'],[NEW,'stopped'],[OLD,'serving'],[OLD,'serving']], back:[[NEW,'stopped'],[OLD,'serving']], db:'schema 18', h:'Back on v41', c:'The error stops. The database stays at schema 18: a rollback never undoes a migration, and v41 already worked with it.', why:'This is the reason every migration only adds.'},
+  {at:'fix', front:[[NEW,'stopped'],[NEW,'stopped'],[OLD,'serving'],[OLD,'serving']], back:[[NEW,'stopped'],[OLD,'serving']], db:'schema 18', done:true, h:'Fix forward', c:'The fix goes through a pull request and a normal release as v43.', why:'If data itself was damaged, code can’t undo it: that takes a database restore.'},
+ ]},
+];
+
+
+// ---------- Ship a change: the engine (edit DEPLOY and DEPLOYS above, not this) ----------
+let di = 0, dsi = 0, dplay = 0, dpTimer = 0, dpOk = 0, dpRaf = 0;
+const dpSvg = document.getElementById('dpsvg'), dpDots = [];
+const FRONT_Y = [14, 92, 170, 248], BACK_Y = [190, 262];
+function dpDraw() {
+  const d = DEPLOYS[di], s = d.steps[dsi];
+  const box = (x, y, w, h, t1, t2, cls = '') => `<g class="${cls}"><rect class="bx" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text class="t1" x="${x + 12}" y="${y + 22}">${t1}</text><text class="t2" x="${x + 12}" y="${y + 40}">${t2}</text></g>`;
+  const copy = ([v, st], x, y, name) => { const lab = {serving:'serving', starting:'starting…', checking:'health check…', draining:'finishing requests', stopped:'stopped', failed:'failed health check', erroring:'serving · errors'}[st] || '';
+    return `<g class="copy ${st || 'empty'}"><rect class="bx" x="${x}" y="${y}" width="200" height="60" rx="10"/><text class="t1" x="${x + 12}" y="${y + 24}">${name}</text><text class="ver ${v === DEPLOY.NEW ? 'new' : 'old'}" x="${x + 188}" y="${y + 24}" text-anchor="end">v${v}</text><text class="st" x="${x + 12}" y="${y + 44}">${lab}</text></g>`; };
+  let g = '';
+  // lines: phones → edge → each API copy that can take requests
+  g += `<path class="ln live" d="M150,170 L215,170"/>`;
+  s.front.forEach(([v, st], i) => { if (st) g += `<path class="ln ${st === 'serving' || st === 'erroring' ? 'live' : 'off'}" d="M345,170 C385,170 385,${FRONT_Y[i] + 30} 420,${FRONT_Y[i] + 30}"/>`; });
+  s.front.forEach(([, st], i) => { if (['serving', 'erroring', 'draining', 'checking'].includes(st)) g += `<path class="ln" d="M620,${FRONT_Y[i] + 30} C680,${FRONT_Y[i] + 30} 680,70 740,70"/>`; });
+  if ((s.back || []).length) g += `<path class="ln" d="M860,100 L860,${BACK_Y[0]}"/>`; // the back service works from the database
+  g += box(20, 140, 130, 60, DEPLOY.client[0], DEPLOY.client[1]);
+  g += box(215, 140, 130, 60, DEPLOY.edge[0], DEPLOY.edge[1]);
+  s.front.forEach((c, i) => g += copy(c, 420, FRONT_Y[i], DEPLOY.front));
+  g += `<g class="db ${s.dbs || ''}">${box(740, 40, 240, 60, DEPLOY.db, s.db)}</g>`;
+  (s.back || []).forEach((c, i) => g += copy(c, 760, BACK_Y[i], DEPLOY.back));
+  g += `<g id="dpdots"></g>`;
+  dpSvg.innerHTML = g;
+  // stages
+  const idx = d.stages.findIndex(([k]) => k === s.at);
+  document.getElementById('dpstages').innerHTML = d.stages.map(([k, t], i) => `<li class="${i < idx || (i === idx && s.done) ? 'done' : i === idx ? (s.fail ? 'fail' : 'cur') : s.fail ? 'skip' : ''}">${t}</li>`).join('');
+  document.getElementById('dpcap').innerHTML = `<h3>${s.h}</h3><p>${s.c}</p><p class="why">${s.why}</p>`;
+  document.getElementById('dpn').textContent = `${d.name} · step ${dsi + 1} of ${d.steps.length}`;
+  const live = [...new Set(s.front.filter(([, st]) => st === 'serving' || st === 'erroring').map(([v]) => 'v' + v))];
+  document.getElementById('dpver').innerHTML = `${DEPLOY.who} are on <b>${live.join(' + ') || '—'}</b>`;
+  document.getElementById('dplist').innerHTML = DEPLOYS.map((x, i) => `<button aria-pressed="${i === di}" data-di="${i}">${x.name}<span>${x.blurb}</span></button>`).join('');
+  document.querySelectorAll('#dplist [data-di]').forEach(b => b.onclick = () => { di = +b.dataset.di; dsi = 0; dpOk = 0; dpDraw(); });
+  document.getElementById('dpback').disabled = dsi === 0;
+  document.getElementById('dpnext').textContent = dsi === d.steps.length - 1 ? 'Next story ▶' : 'Next ▶';
+  document.getElementById('dpplay').textContent = dplay ? '⏸ Pause' : '⏵ Play';
+}
+function dpStep(n) {
+  const d = DEPLOYS[di];
+  dsi += n;
+  if (dsi >= d.steps.length) { di = (di + 1) % DEPLOYS.length; dsi = 0; dpOk = 0; }
+  if (dsi < 0) dsi = 0;
+  dpDraw();
+}
+// requests: a dot per request, phones → edge → a copy that is serving
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function dpTick() {
+  const s = DEPLOYS[di].steps[dsi], targets = s.front.map((c, i) => [c, i]).filter(([[, st]]) => st === 'serving' || st === 'erroring');
+  if (targets.length) { const [[, st], i] = targets[Math.floor(Math.random() * targets.length)]; dpDots.push({t:0, y:FRONT_Y[i] + 30, bad:st === 'erroring'}); }
+}
+let dpLast = 0;
+function dpFrame(now) {
+  const layer = document.getElementById('dpdots'), dt = dpLast ? Math.min(now - dpLast, 100) : 0; dpLast = now;
+  if (layer) {
+    for (const d of dpDots) d.t += dt / 1000; // one second from phone to API
+    while (dpDots.length && dpDots[0].t >= 1) { dpDots.shift(); dpOk++; }
+    layer.innerHTML = dpDots.map(d => { const p = d.t < .45 ? [150 + (d.t / .45) * 195, 170] : [345 + ((d.t - .45) / .55) * 75, 170 + ((d.t - .45) / .55) * (d.y - 170)];
+      return `<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="4"${d.bad && d.t > .9 ? ' style="fill:var(--hot)"' : ''}/>`; }).join('');
+    document.getElementById('dpok').textContent = dpOk;
+  }
+  dpRaf = requestAnimationFrame(dpFrame);
+}
+function deployShow() { dpDraw(); if (!reduceMotion && !dpTimer) { dpTimer = setInterval(dpTick, 260); dpRaf = requestAnimationFrame(dpFrame); } }
+function deployStop() { clearInterval(dpTimer); dpTimer = 0; cancelAnimationFrame(dpRaf); dpDots.length = 0; dpLast = 0; if (dplay) { clearInterval(dplay); dplay = 0; } }
+document.getElementById('dpnext').onclick = () => dpStep(1);
+document.getElementById('dpback').onclick = () => dpStep(-1);
+document.getElementById('dpplay').onclick = () => { if (dplay) { clearInterval(dplay); dplay = 0; } else dplay = setInterval(() => dpStep(1), 4500); dpDraw(); };
+// #deploy-<story>-<step> opens the tab on that step (for screenshots and links)
+const dpHash = location.hash.match(/^#deploy-(\d+)-(\d+)$/);
+
+
 // ---------- Views & keys ----------
 function setView(v) {
   if (autoplay) { clearInterval(autoplay); autoplay = 0; }
@@ -1003,6 +1174,8 @@ function setView(v) {
   document.getElementById('stage').hidden = !onStage;
   document.getElementById('clock').hidden = v !== 'clock';
   document.getElementById('realms').hidden = v !== 'realms';
+  document.getElementById('deploy').hidden = v !== 'deploy';
+  if (v === 'deploy') deployShow(); else deployStop();
   document.getElementById('filters').hidden = v !== 'map';
   if (v !== 'clock' && dayTimer) document.getElementById('playDay').click();
   if (v === 'map') { applyFilter('all'); introPanel(); }
@@ -1017,6 +1190,8 @@ document.addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key) && +e.key <= TABS.length) setView(TABS[+e.key - 1]);
   else if (mode === 'flows' && e.key === 'ArrowRight') step(1);
   else if (mode === 'flows' && e.key === 'ArrowLeft') step(-1);
+  else if (mode === 'deploy' && e.key === 'ArrowRight') dpStep(1);
+  else if (mode === 'deploy' && e.key === 'ArrowLeft') dpStep(-1);
   else if (mode === 'clock' && e.key === 'ArrowRight') setTime(+slider.value + 30);
   else if (mode === 'clock' && e.key === 'ArrowLeft') setTime(+slider.value - 30);
   else if (e.key === 'Escape' && mode === 'map') { applyFilter('all'); introPanel(); }
@@ -1028,4 +1203,5 @@ document.querySelectorAll('nav.tabs button kbd').forEach((k, i) => k.textContent
 if (TABS.length === 1) document.querySelector('nav.tabs').hidden = true;
 setDetail(false);
 setView('map');
+if (dpHash && TABS.includes('deploy')) { di = +dpHash[1]; dsi = +dpHash[2]; setView('deploy'); }
 </script>

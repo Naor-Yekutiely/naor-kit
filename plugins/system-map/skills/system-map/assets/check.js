@@ -58,5 +58,15 @@ document.fonts.ready.then(() => { const out = new Set(); try {
     for (const n of N) { if (!d && DEEP.has(n.id)) continue; nodePanel(n.id); audit(`${d ? 'full' : 'high'}/click ${n.t}`); } }
   setDetail(true); mode = 'flows';
   for (fi = 0; fi < FLOWS.length; fi++) for (si = 0; si < FLOWS[fi].steps.length; si++) { flowPanel(); audit(`flow ${fi + 1} step ${si + 1}`); }
+  if (TABS.includes('deploy')) { setView('deploy');
+    for (di = 0; di < DEPLOYS.length; di++) for (dsi = 0; dsi < DEPLOYS[di].steps.length; dsi++) { dpDraw();
+      const s = DEPLOYS[di].steps[dsi], st = `release story ${di + 1} step ${dsi + 1}`;
+      if (!DEPLOYS[di].stages.some(([k]) => k === s.at)) out.add(`${st}: stage "${s.at}" is not in the story's stages`);
+      if (s.front.length > 4 || (s.back || []).length > 2) out.add(`${st}: too many copies (front up to 4, back up to 2)`);
+      if (!s.h || !s.c) out.add(`${st}: missing a title (h) or caption (c)`);
+      for (const g of dpSvg.querySelectorAll('g')) { const r = g.querySelector(':scope > rect'); if (!r || !g.getBBox().width) continue; const rb = r.getBBox();
+        for (const t of g.querySelectorAll(':scope > text')) { if (!t.textContent) continue; const b = t.getBBox(); if (b.x < rb.x || b.x + b.width > rb.x + rb.width - 6) out.add(`${st}: text clipped "${t.textContent}"`); } }
+      for (const c of dpSvg.querySelectorAll('.copy:not(.empty)')) { const n = c.querySelector('.t1').getBBox(), v = c.querySelector('.ver').getBBox(); if (n.x + n.width + 8 > v.x) out.add(`${st}: a copy's name runs into its version`); } }
+    di = 0; dsi = 0; setView('map'); }
 } catch (e) { out.add('ERR ' + e.stack); }
 const pre = document.createElement('pre'); pre.id = 'chk'; pre.textContent = 'CHECK\n' + [...out].join('\n'); document.body.appendChild(pre); });
