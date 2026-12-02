@@ -25,4 +25,4 @@ claude plugin marketplace update naor-skills && claude plugin update system-map@
 
 1. Create `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/skills/<skill>/SKILL.md`.
 2. Add the plugin to `.claude-plugin/marketplace.json`.
-3. Run `claude plugin validate .` and push.
+3. Bump `version` in the plugin's `plugin.json` on every change (`plugin update` skips same-version changes), run `claude plugin validate .`, and push.
