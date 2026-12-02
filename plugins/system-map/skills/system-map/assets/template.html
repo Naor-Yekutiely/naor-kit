@@ -1,0 +1,1028 @@
+<title>Acme Parcel Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control-room console — a persistent system map on the left, a context panel on the right; tabs swap the lens. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #121a26; --muted: #5a6678; --line: #d5dbe4;
+  --edge: #9aa6b6; --accent: #1f6feb;
+  --global: #c2620a; --global-bg: #fff4e6;
+  --regional: #0f8a78; --regional-bg: #e8f7f3;
+  --tenant: #3b5bdb; --tenant-bg: #ecf0ff;
+  --platform: #8a4fd0; --platform-bg: #f5edff;
+  --hot: #e5484d; --ok: #2f9e44;
+  --band-g: #fdf8f1; --band-r: #f2faf8; --band-t: #f3f5ff;
+  --display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1219; --surface: #151c26; --ink: #e8edf4; --muted: #94a0b2; --line: #2a3443;
+  --edge: #4d5a6c; --accent: #5b9dff;
+  --global: #f59f4a; --global-bg: #2a1d10; --regional: #3cc9b0; --regional-bg: #0f2622;
+  --tenant: #8199ff; --tenant-bg: #171f3a; --platform: #b98cf0; --platform-bg: #22183a;
+  --hot: #ff6b70; --ok: #51cf66; --band-g: #17140f; --band-r: #0f1a19; --band-t: #11152a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1219; --surface: #151c26; --ink: #e8edf4; --muted: #94a0b2; --line: #2a3443;
+  --edge: #4d5a6c; --accent: #5b9dff;
+  --global: #f59f4a; --global-bg: #2a1d10; --regional: #3cc9b0; --regional-bg: #0f2622;
+  --tenant: #8199ff; --tenant-bg: #171f3a; --platform: #b98cf0; --platform-bg: #22183a;
+  --hot: #ff6b70; --ok: #51cf66; --band-g: #17140f; --band-r: #0f1a19; --band-t: #11152a; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1480px; margin: 0 auto; padding-block: 18px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.brand h1 { font: 700 clamp(1.6rem, 2.6vw, 2.2rem)/1.1 var(--display); margin: 0; letter-spacing: -0.02em; text-wrap: balance }
+.brand p { margin: 6px 0 0; color: var(--muted); max-width: 62ch }
+.brand p b { color: var(--ink); font-weight: 600 }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+nav.tabs button { font: 600 0.9rem var(--display); border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 8px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center }
+nav.tabs button kbd { font: 500 0.7rem var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px }
+nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+nav.tabs button[aria-selected="true"] kbd { color: var(--bg); border-color: var(--bg) }
+button:focus-visible, .node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 14px; }
+.fact { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-left: 3px solid var(--line); }
+.fact b { font: 700 1.25rem var(--display); font-variant-numeric: tabular-nums }
+.fact span { color: var(--muted); font-size: 0.85rem }
+.fact.g { border-color: var(--global) } .fact.r { border-color: var(--regional) } .fact.t { border-color: var(--tenant) } .fact.p { border-color: var(--platform) }
+
+.view[hidden] { display: none !important }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 18px; align-items: start }
+@media (max-width: 1100px) { .stage { grid-template-columns: minmax(0, 1fr) } }
+.mapbox { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; overflow-x: auto; min-width: 0 }
+.mapbox svg { display: block; width: 100%; min-width: 960px; height: auto }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; align-items: center }
+.filters .lbl { color: var(--muted); font-size: 0.8rem; margin-right: 4px; text-transform: uppercase; letter-spacing: .08em }
+.chip { font: 500 0.82rem var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 4px 11px; border-radius: 999px; cursor: pointer }
+.chip[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; margin-right: 10px; background: var(--surface) }
+.seg button { font: 600 0.82rem var(--display); border: 0; background: transparent; color: var(--muted); padding: 4px 12px; border-radius: 999px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
+#map.hl .deep, #map:not(.hl) .ov { display: none }
+.chip i.livedot { background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: livedot 1.4s ease-out infinite }
+@keyframes livedot { 70% { box-shadow: 0 0 0 6px transparent } }
+@media (prefers-reduced-motion: reduce) { .chip i.livedot { animation: none } }
+.chip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0 }
+
+/* SVG map */
+.band-label { font: 700 13px var(--display); letter-spacing: .12em; text-transform: uppercase }
+.band-sub { font: 400 11.5px var(--body); fill: var(--muted) }
+.node { cursor: pointer; transition: opacity .25s }
+.node rect.box { fill: var(--surface); stroke-width: 1.5; transition: stroke-width .2s, filter .2s }
+.node .t1 { font: 600 13px var(--display); fill: var(--ink) }
+.node .t2 { font: 400 11px var(--body); fill: var(--muted) }
+.node.g rect.box { stroke: var(--global) } .node.g .stripe { fill: var(--global) }
+.node.r rect.box { stroke: var(--regional) } .node.r .stripe { fill: var(--regional) }
+.node.t rect.box { stroke: var(--tenant) } .node.t .stripe { fill: var(--tenant) }
+.node.p rect.box { stroke: var(--platform) } .node.p .stripe { fill: var(--platform) }
+.node:hover rect.box { stroke-width: 2.6 }
+.node.sel rect.box { stroke-width: 3.2 }
+.node.on rect.box { stroke-width: 3.2; filter: drop-shadow(0 0 7px var(--accent)) }
+.node.alarm rect.box { stroke: var(--hot); stroke-width: 3.2; filter: drop-shadow(0 0 8px var(--hot)) }
+.node.dim, .edge.dim, .elabel.dim { opacity: .16 }
+.node.right rect.box { stroke: var(--ok); stroke-width: 3.4 }
+.node.wrong rect.box { stroke: var(--hot); stroke-width: 3.4 }
+.bus rect.box { fill: var(--regional-bg) }
+.bus .t1 { font-size: 15px }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.6; transition: opacity .25s, stroke .25s }
+.edge.on { stroke: var(--accent); stroke-width: 2.8 }
+.elabel { font: 500 10.5px var(--mono); fill: var(--accent); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none }
+.elabel[hidden] { display: none }
+.packet { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)) }
+.ext { animation: extpop .35s ease-out both; transform-box: fill-box; transform-origin: center }
+.ext-box { fill: var(--surface); stroke: var(--platform); stroke-width: 2; stroke-dasharray: 6 4 }
+.ext-eyebrow { font: 600 9.5px var(--body); letter-spacing: .14em; fill: var(--platform) }
+.ext-t1 { font: 600 13px var(--display); fill: var(--ink) }
+.ext-t2 { font: 400 11px var(--body); fill: var(--muted) }
+.ext-chip { animation: extpop .3s ease-out both; transform-box: fill-box; transform-origin: center }
+.ext-chip rect { fill: var(--global-bg); stroke: var(--global); stroke-width: 1 }
+.ext-chip text { font: 500 10.5px var(--body); fill: var(--ink) }
+@keyframes extpop { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .ext, .ext-chip { animation: none } }
+#arrow path { fill: var(--edge) } #arrowOn path { fill: var(--accent) }
+
+/* Side panel */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; min-width: 0; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px) }
+.panel h2 { font: 700 1.35rem/1.2 var(--display); margin: 4px 0 6px; text-wrap: balance }
+.panel h3 { font: 600 0.75rem var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 16px 0 6px }
+.panel p { margin: 0 0 8px }
+.panel ul { margin: 0; padding-left: 18px } .panel li { margin: 3px 0 }
+.pill { display: inline-block; font: 600 0.72rem var(--body); padding: 2px 9px; border-radius: 999px; letter-spacing: .04em; margin-right: 6px }
+.pill.g { background: var(--global-bg); color: var(--global) } .pill.r { background: var(--regional-bg); color: var(--regional) }
+.pill.t { background: var(--tenant-bg); color: var(--tenant) } .pill.p { background: var(--platform-bg); color: var(--platform) }
+.analogy { border-left: 3px solid var(--accent); padding: 6px 12px; color: var(--ink); font-style: italic; margin-top: 14px }
+code, .mono { font: 0.82rem var(--mono); background: var(--bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere }
+.hint { color: var(--muted); font-size: 0.9rem }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.btn { font: 600 0.88rem var(--display); border: 1px solid var(--ink); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 9px; cursor: pointer }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line) }
+.btn:disabled { opacity: .4; cursor: default }
+.flowpick { display: grid; gap: 8px; margin-top: 6px }
+.flowpick button { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: inherit }
+.flowpick button b { font-family: var(--display); display: block }
+.flowpick button span { color: var(--muted); font-size: 0.85rem }
+.flowpick button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent) }
+.steps { display: flex; gap: 4px; margin: 12px 0 }
+.steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); cursor: pointer }
+.steps i.done { background: var(--accent); opacity: .45 } .steps i.cur { background: var(--accent) }
+.stepno { font: 600 0.78rem var(--mono); color: var(--accent) }
+.caption { font-size: 1.05rem; min-height: 6.5em }
+.flowtitle { margin: 16px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font: 700 1.05rem/1.25 var(--display) }
+.flowtitle span { display: block; font: 600 0.68rem var(--mono); letter-spacing: .14em; opacity: .7; margin-bottom: 2px }
+.flowend { text-align: center; padding: 18px 8px 8px; animation: pop .45s ease-out }
+.flowend .done-mark { width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%; background: var(--ok); color: #fff; font: 700 1.5rem/46px var(--display) }
+.flowend span, .upnext span { font: 600 0.7rem var(--mono); letter-spacing: .14em; color: var(--muted) }
+.upnext { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--accent); border-radius: 10px }
+.upnext b { display: block; font: 700 1.05rem var(--display); margin-top: 2px }
+.caption .mono { font-size: 0.8rem }
+
+/* Clock */
+.clockgrid { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 24px; align-items: start }
+@media (max-width: 900px) { .clockgrid { grid-template-columns: minmax(0, 1fr) } }
+.clockbox { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px }
+.clockbox svg { width: 100%; height: auto; display: block; touch-action: none }
+.hourlbl { font: 500 12px var(--mono); fill: var(--muted) }
+.arc { fill: none; stroke-width: 16; stroke-linecap: round; opacity: .85 }
+.dot { stroke: var(--surface); stroke-width: 2 }
+.hand { stroke: var(--ink); stroke-width: 3; stroke-linecap: round }
+.clocktime { font: 700 34px var(--display); fill: var(--ink); font-variant-numeric: tabular-nums }
+.clocksub { font: 500 12px var(--mono); fill: var(--muted) }
+.slider { width: 100%; margin: 12px 0 4px; accent-color: var(--accent) }
+.events { display: grid; gap: 8px }
+.ev { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); transition: border-color .2s, box-shadow .2s, opacity .2s }
+.ev .when { font: 500 0.8rem var(--mono); font-variant-numeric: tabular-nums; color: var(--muted) }
+.ev .when b { display: block; color: var(--ink); font-size: 0.95rem }
+.ev .what b { font-family: var(--display) }
+.ev .what span { display: block; color: var(--muted); font-size: 0.88rem }
+.ev.live { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent) }
+.ev.quiet { opacity: .55 }
+.spot { border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; background: var(--ink); color: var(--bg); min-height: 112px }
+.spot .k { font: 600 0.72rem var(--body); letter-spacing: .12em; text-transform: uppercase; opacity: .7 }
+.spot .big { font: 700 1.35rem/1.25 var(--display); margin: 4px 0 2px; text-wrap: balance }
+.spot .sm { opacity: .8; font-size: 0.92rem }
+.spot .item + .item { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent) }
+.spot .item { animation: pop .45s ease-out }
+@keyframes pop { from { transform: scale(.96); opacity: 0 } to { transform: none; opacity: 1 } }
+.dot.pulse { animation: pulse 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+@keyframes pulse { 50% { transform: scale(1.7) } }
+.arc.live { stroke-width: 22; opacity: 1 }
+@media (prefers-reduced-motion: reduce) { .spot .item, .dot.pulse { animation: none } }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 0.82rem; margin-top: 8px }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px }
+
+/* Realms */
+.realmcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px }
+.cloud { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px }
+.cloud h3 { font: 700 1.05rem var(--display); margin: 0 0 2px }
+.cloud .hint { margin: 0 0 12px; font-size: 0.85rem }
+.realm { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); margin-top: 6px; background: var(--bg) }
+.realm b { font: 600 0.95rem var(--mono) }
+.realm span { color: var(--muted); font-size: 0.8rem; text-align: right }
+.realm.main { border-color: var(--regional); box-shadow: inset 3px 0 0 var(--regional) }
+.realm.global { border-color: var(--global); box-shadow: inset 3px 0 0 var(--global) }
+.livegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.livecard { border: 1px solid var(--regional); border-radius: 12px; padding: 14px; background: var(--regional-bg) }
+.lc-top { display: flex; justify-content: space-between; align-items: baseline }
+.lc-top b { font: 700 1.15rem var(--mono) }
+.lc-n { font: 700 2.2rem/1 var(--display); color: var(--regional); font-variant-numeric: tabular-nums }
+.lc-bar { height: 6px; border-radius: 3px; background: var(--surface); margin: 10px 0 8px; overflow: hidden }
+.lc-bar i { display: block; height: 100%; background: var(--regional) }
+.lc-cloud { font: 500 0.82rem var(--mono); color: var(--muted) }
+.idlegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 10px }
+@media (max-width: 700px) { .cloud[style*="span 2"] { grid-column: 1 / -1 !important } }
+.envs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px }
+.envs div { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 10px }
+.envs b { font-family: var(--display) }
+.score { font: 700 2.2rem var(--display); font-variant-numeric: tabular-nums }
+.feedback { font-weight: 600; min-height: 1.6em }
+.feedback.ok { color: var(--ok) } .feedback.no { color: var(--hot) }
+footer { margin-top: 26px; color: var(--muted); font-size: 0.82rem }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Acme Parcel: a live map</h1>
+      <p><b>A fictional parcel-delivery platform, built as a reference for the look and feel of a live system map. Acme turns every warehouse scan into a route and a delivery promise, and keeps it current.</b> Click anything to see what it does, or play a flow to watch the data move.</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-view="map" aria-selected="true">System map <kbd>1</kbd></button>
+      <button role="tab" data-view="flows" aria-selected="false">Play a flow <kbd>2</kbd></button>
+      <button role="tab" data-view="clock" aria-selected="false">A day in Acme <kbd>3</kbd></button>
+      <button role="tab" data-view="realms" aria-selected="false">Where it runs <kbd>4</kbd></button>
+      <button role="tab" data-view="quiz" aria-selected="false">Quiz <kbd>5</kbd></button>
+    </nav>
+  </header>
+
+  <div class="facts">
+    <div class="fact g"><b>1</b><span>global cluster builds the routing book</span></div>
+    <div class="fact r"><b>4</b><span>regions serving customers</span></div>
+    <div class="fact t"><b>~140</b><span>customers, each with its own warehouses</span></div>
+    <div class="fact g"><b>12</b><span>reference sources, refreshed nightly</span></div>
+    <div class="fact t"><b>~2 s</b><span>scan to promise on screen</span></div>
+  </div>
+
+  <!-- Map / flows / quiz share this stage -->
+  <section class="view" id="stage">
+    <div class="stage">
+      <div style="min-width:0">
+        <div class="filters" id="filters">
+          <div class="seg" id="depth" role="group" aria-label="Detail">
+            <button data-d="high" aria-pressed="true">High level</button>
+            <button data-d="full" aria-pressed="false">Full detail</button>
+          </div>
+          <span class="lbl">Show level</span>
+          <button class="chip" data-f="all" aria-pressed="true">Everything</button>
+          <button class="chip" data-f="live" aria-pressed="false"><i class="livedot"></i>Everything live</button>
+          <button class="chip" data-f="g" aria-pressed="false"><i style="background:var(--global)"></i>Global</button>
+          <button class="chip" data-f="r" aria-pressed="false"><i style="background:var(--regional)"></i>Region</button>
+          <button class="chip" data-f="t" aria-pressed="false"><i style="background:var(--tenant)"></i>Customer</button>
+          <button class="chip" data-f="sched" aria-pressed="false"><i style="background:var(--platform)"></i>Scheduled jobs</button>
+        </div>
+        <div class="mapbox"><svg id="map" viewBox="0 0 1320 1200" role="img" aria-label="Acme Parcel system map: global, region and customer levels"></svg></div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section class="view" id="clock" hidden>
+    <div class="clockgrid">
+      <div class="clockbox">
+        <svg id="dial" viewBox="0 0 520 520" aria-label="24-hour clock of Acme jobs"></svg>
+        <input class="slider" id="hour" type="range" min="0" max="1439" step="10" value="180" aria-label="Time of day (CET)">
+        <div class="btnrow" style="margin-top:4px">
+          <button class="btn" id="playDay">▶ Play the day</button>
+          <button class="btn ghost" id="nowBtn">Jump to now</button>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--global)"></i>Global routing book</span>
+          <span><i style="background:var(--platform)"></i>Scheduled jobs</span>
+          <span><i style="background:var(--regional)"></i>Every 15 min</span>
+          <span><i style="background:var(--tenant)"></i>Scans, all day</span>
+        </div>
+      </div>
+      <div>
+        <h2 style="font:700 1.4rem var(--display);margin:0 0 4px">What runs when</h2>
+        <p class="hint" style="margin:0 0 14px">All times local (CET, UTC+1), UTC in brackets. Drag the slider or the clock hand; jobs running at that time light up.</p>
+        <div class="spot" id="spot" aria-live="polite"></div>
+        <div class="events" id="events"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="realms" hidden>
+    <h2 style="font:700 1.4rem var(--display);margin:0 0 4px">Where it runs</h2>
+    <p class="hint" style="margin:0 0 16px;max-width:75ch">A <b>region</b> is one regional deployment: its own cluster with the whole region level from the map (event bus, routing engine, database, scheduler…). Each customer belongs to exactly one region. All regions read the same routing book from the single global cluster.</p>
+    <div class="realmcols" id="realmcols"></div>
+    <div class="envs">
+      <div><b>production</b><br><span class="hint">customer-facing regions (this map)</span></div>
+      <div><b>staging</b><br><span class="hint">pre-release copy of a region</span></div>
+      <div><b>master</b><br><span class="hint">latest code, dev testing</span></div>
+      <div><b>How changes land</b><br><span class="hint">infrastructure as code, reviewed in pull requests</span></div>
+    </div>
+  </section>
+
+  <footer><b>Fictional example.</b> Acme Parcel and every number here are made up; it exists to show the look, feel and flow of a live system map. Dashed boxes marked “outside Acme” appear when you click a component that talks to an outside system. Keys: <span class="mono">1–5</span> switch views · <span class="mono">← →</span> step a flow · <span class="mono">Esc</span> clear · <span class="mono">H</span> high level / full detail.</footer>
+</div>
+
+<script>
+// ========== TABS: which views this page has. 'map' is required; delete any others you don't need. ==========
+const TABS = ['map', 'flows', 'clock', 'realms', 'quiz'];
+// ---------- Model ----------
+// Acme Parcel is a FICTIONAL system: a reference for the look, feel and flow of a "live map" explainer.
+const H = 54, W = 170;
+const N = [
+ // Global
+ {id:'sources', t:'12 reference sources', s:'postal zones · rate cards …', l:'g', x:40, y:70,
+  what:'Outside sources the routing book is built from: postal zone files, carrier rate cards, public holidays, customs tariffs, airport and port schedules, fuel surcharge indexes and severe-weather alerts. Acme adds its own depot list.',
+  why:'Acme does not invent prices or rules. It combines these sources into one routing book.',
+  facts:['Downloaded one by one every night, 19:00–02:00 CET','Click the box again to close the list','A source that fails to download keeps yesterday’s copy'],
+  scope:'External', analogy:'The timetables and price lists a travel agent subscribes to.'},
+ {id:'builder', t:'Routing builder', s:'nightly build · 03:00 CET', l:'g', x:230, y:70, sched:true,
+  what:'Merges all sources into one <b>routing book</b>: zones, lanes between depots, prices, cut-off times, holidays and customs rules. It also publishes the address directory.',
+  why:'Every region needs the same, clean answer to “how does a parcel get from A to B, by when, and for how much?”',
+  facts:['Nightly build at 03:00 CET (02:00 UTC); usually takes about 2 h','Publishes zones → lanes → prices → address directory last','Keeps its working data in the global database','Operators can trigger a single source download from the ops console'],
+  scope:'Global, one for all customers', analogy:'The printing house for the master timetable.'},
+ {id:'gbus', t:'Global event bus', s:'routing book · addresses · unknowns', l:'g', x:420, y:70, w:360,
+  what:'The message bus of the global cluster. It holds the latest routing book and address directory so every region can copy them, and collects the addresses regions could not recognize.',
+  why:'Regions never call the global services directly. They copy from the bus, so a slow region never slows the others.',
+  facts:['Holds the <b>published copy</b> only: the working data lives in the global database','Routing-book topics keep only the latest value per item','Unknown-address topics are kept 1 week'],
+  scope:'Global', analogy:'The noticeboard everyone copies from.'},
+ {id:'addr', t:'Address directory', s:'raw text → known place', l:'g', x:800, y:70,
+  what:'Maps the raw addresses typed on labels (“Bldg 4, Hauptstr. 12, 2nd fl.”) to known places and depots. It collects the addresses regions could not place; a daily job auto-matches what it can and operators fix the rest.',
+  why:'The same place is written many different ways. Without the directory, routing fails.',
+  facts:['Auto-match job daily at 09:00 CET (08:00 UTC)','Fixes reach the regions with the next nightly build'],
+  scope:'Global', analogy:'A local guide who knows that “the old mill” means 12 Hauptstraße.'},
+ {id:'ops', t:'Ops console', s:'internal admin UI', l:'g', x:990, y:70,
+  what:'Internal web UI for Acme operators: review unknown addresses, fix the directory, correct prices, and trigger a source download by hand.',
+  why:'A person closes the loop for addresses the directory cannot place automatically.',
+  facts:['Talks to the builder and the address directory','Users: Acme operators'], scope:'Global, internal only'},
+ {id:'gbusmgr', t:'Bus manager', s:'global · topics + access', l:'g', x:520, y:170,
+  what:'Creates the global bus topics and the access rules that let each region’s mirror jobs read the routing book and report unknown addresses back.',
+  why:'Without it a new region cannot copy the routing book. Small and quiet, but every region depends on it.',
+  facts:['One small service in the global cluster','Each region has its own account manager doing the same job locally'],
+  scope:'Global'},
+ {id:'gdb', t:'Global database', s:'routing + address data', l:'g', x:250, y:170,
+  what:'The global tier’s own SQL database. The builder keeps the merged source data and operator corrections here; the address directory keeps its mappings here.',
+  why:'This is where the routing book is built from. Each night’s build reads it and publishes the result to the global bus; regions never read it directly.',
+  facts:['No customer or parcel data here','Operator fixes land here first, then ship with the next nightly build'],
+  scope:'Global, one for all customers', analogy:'The printing house’s archive of drafts.'},
+
+ // Regional
+ {id:'acctmgr', t:'Account manager', s:'customers · plans · topics', l:'r', x:40, y:358,
+  what:'The region’s gatekeeper for customers. It keeps the <code>customers</code> table up to date from the billing system, turns plans on and off, and creates each customer’s bus topics and access rules.',
+  why:'Decides which customers this region serves. Every other component trusts the table it maintains; the scheduler, for example, only runs jobs for active customers.',
+  facts:['New customer → row in <code>customers</code> + its bus access','Plan changes re-checked every 10 min','Cancelled customers are marked, not deleted, for 30 days'],
+  scope:'Regional, shared', analogy:'The front desk: registers who is a guest here and hands out their room key.'},
+ {id:'mirrorin', t:'Mirror in', s:'global → region', l:'r', x:420, y:358,
+  what:'A small streaming job that continuously copies the routing book and address directory from the global bus into this region.',
+  why:'Each region gets its own local copy, so routing never waits on the global cluster.',
+  facts:['Runs in every region'], scope:'Regional'},
+ {id:'mirrorout', t:'Mirror out', s:'region → global', l:'r', x:610, y:358,
+  what:'Sends the addresses the routing engine could not place back to global.',
+  why:'Feeds the address-improvement loop.', facts:[], scope:'Regional'},
+ {id:'rbus', t:'Regional event bus', s:'shared topics · every message tagged with its customer', l:'r', x:40, y:442, w:1120, h:46, bus:true,
+  what:'The heart of a region. Components never call each other; they read and write topics here.',
+  why:'Decouples everything: if one component is down, the events wait here instead of being lost (within retention).',
+  facts:['<code>scans.*</code>: barcode scans from warehouses, kept 3 days','<code>shipments.changes</code>: per-parcel changes from the engine','<code>shipments.acks</code>: “written” receipts','Counter topics, the scheduler’s order imports, local copies of the routing book'],
+  scope:'Regional, multi-customer', analogy:'A post office with labelled mailboxes. Senders drop letters in; readers collect them at their own pace.'},
+ {id:'engine', t:'Routing engine', s:'streaming · the brain', l:'r', x:40, y:528,
+  what:'For every parcel: places the address with the directory, picks the route and price from the routing book and works out the promised delivery time. It then compares with what the database last confirmed and sends only the change.',
+  why:'This is where “a box was scanned” becomes “it arrives Thursday by 12:00”.',
+  facts:['Stateful: keeps every open parcel plus the full routing book in memory','Snapshot every 15 min','Holds a parcel’s next change until the database confirms the previous one; re-sends after 10 min','After a routing-book update, re-plans only parcels on the changed lanes','Closes a parcel 60 days after delivery'],
+  scope:'Regional, multi-customer', analogy:'An air-traffic controller who tracks every flight and only radios when a plan changes.'},
+ {id:'counters', t:'Counters', s:'per-customer totals', l:'r', x:230, y:528,
+  what:'Keeps running totals per customer: parcels in transit, delayed, delivered today, per depot and per lane.',
+  why:'Feeds the overview screens (“312 delayed”) without counting millions of rows on every page load.',
+  facts:['Input: full per-parcel reports from the engine','Output: totals per customer, written by the reference writer'], scope:'Regional, multi-customer'},
+ {id:'shipwriter', t:'Shipment writer', s:'parcel rows', l:'r', x:420, y:528,
+  what:'Writes the engine’s per-parcel changes into the regional database, then sends back an ack (“written”).',
+  why:'The ack is how the engine knows a change really landed.', facts:['Reads <code>shipments.changes</code>, writes <code>shipments.acks</code>'], scope:'Regional, multi-customer'},
+ {id:'refwriter', t:'Reference writer', s:'routing book + totals', l:'r', x:610, y:528,
+  what:'Writes the routing-book copy and the counters’ totals into the regional database.',
+  why:'The web app needs prices, depots and totals in SQL.', facts:[], scope:'Regional, multi-customer'},
+ {id:'archiver', t:'Archiver', s:'proof of delivery', l:'r', x:990, y:528,
+  what:'Saves delivery photos and signatures as files in object storage.', why:'Evidence for disputes and audits.', facts:[], scope:'Regional, multi-customer'},
+ {id:'web', t:'Web app', s:'customer screens', l:'r', x:40, y:680,
+  what:'The screens customers use: parcels, delays, depots, the dashboard.',
+  why:'The only thing customers actually see.', facts:['One web app for all customers of the region; it shows only the signed-in customer’s data'], scope:'Regional, multi-customer'},
+ {id:'api', t:'API service', s:'REST for the web app', l:'r', x:230, y:680,
+  what:'The REST API behind the screens, e.g. <code>GET /parcels</code>. Read-only on the regional database. It finds the customer from the login and filters every query by it.',
+  why:'One gateway that applies customer and permission filtering to every query.', facts:['The dashboard is not computed live: it reads the latest row the scheduler wrote (refreshed every 15 min)','Also serves a public API and CSV exports'], scope:'Regional, multi-customer'},
+ {id:'rdb', t:'Regional database', s:'SQL · what the web app shows', l:'r', x:420, y:680, w:340,
+  what:'The region’s database: parcels, routes, events, totals and dashboards.',
+  why:'The single source the web app reads. If it is wrong here, it is wrong on screen.',
+  facts:['Two kinds of data: what the streaming path writes (parcels, events) and what the scheduler pre-computes (dashboards, daily stats)','Shared by all customers of the region; rows carry the customer'], scope:'Regional, multi-customer', analogy:'The shop window: everything customers see is on display here.'},
+ {id:'scheduler', t:'Scheduler', s:'scheduled jobs · per customer', l:'r', x:800, y:680, sched:true,
+  what:'Runs the periodic jobs, one run per active customer.',
+  why:'Some work is periodic rather than streaming: imports, dashboards, reports.',
+  facts:['Every 15 min: recalculate dashboards','01:00 CET: import tomorrow’s orders from each customer’s ERP','04:00 CET: daily stats (on-time %, delays per lane), feeds the 90-day trend chart','06:00 CET: invoice and SLA report files in object storage'],
+  scope:'Regional; the jobs run per customer', analogy:'The night shift with a checklist.'},
+ {id:'storage', t:'Object storage', s:'photos · reports', l:'r', x:990, y:680,
+  what:'Cloud buckets for delivery photos, report files and exports. A separate bucket holds the engine’s snapshots.', why:'Cheap, durable storage for big files.', facts:[], scope:'Regional'},
+
+ // Customer
+ {id:'user', t:'Customer user', s:'in the browser', l:'t', x:40, y:815,
+  what:'A customer’s logistics coordinator using the Acme web app.', why:'The person all of this is for.', facts:[], scope:'Per customer'},
+ {id:'scanners', t:'Scanners', s:'handhelds · gates', l:'t', x:230, y:815,
+  what:'Barcode scanners in the customer’s warehouses and at dock gates.', why:'The only eyes on the parcel.', facts:[], scope:'Per customer'},
+ {id:'agent', t:'Warehouse agent', s:'on site · every scan', l:'t', x:420, y:815,
+  what:'A small service in each warehouse. Collects every scan, adds the site and the time, and batches them.',
+  why:'Turns “a beep at a dock” into an event with a parcel, a place and a time.', facts:['Batches every 30 s'], scope:'Per customer'},
+ {id:'queue', t:'Local queue', s:'buffer · 6 h', l:'t', x:610, y:815,
+  what:'The warehouse’s own small queue. Scans wait here until they are sent.', why:'Keeps working when the internet link drops.',
+  facts:['Kept 6 hours: a longer outage loses scans'], scope:'Per customer'},
+ {id:'erp', t:'Customer ERP', s:'orders · nightly export', l:'p', x:800, y:815, sched:true,
+  what:'The customer’s own order system. It drops tomorrow’s orders as files into a shared bucket every night.',
+  why:'Lets Acme know which parcels to expect before the first scan.', facts:['Imported nightly by the scheduler'], scope:'Customer system'},
+ {id:'uplink', t:'Uplink', s:'sends scans to region', l:'t', x:990, y:815,
+  what:'Sends the scans from the local queue to the region’s event bus over TLS, with the customer’s certificate.',
+  why:'The bridge out of the warehouse.', facts:['One per warehouse'], scope:'Per customer', analogy:'The courier between the warehouse and the regional post office.'},
+];
+// Layout [x, w] per node (y stays per row). Gaps ≥ 60px where boxes connect side by side.
+const LAYOUT = {
+  sources:[30,160], builder:[250,160], gbus:[470,290], addr:[830,160], ops:[1050,130], gdb:[250,180], gbusmgr:[520,160],
+  acctmgr:[40,170], mirrorin:[420,170], mirrorout:[610,170],
+  engine:[60,160], counters:[250,160], shipwriter:[440,160], refwriter:[640,160], archiver:[1000,160],
+  web:[40,150], api:[260,150], rdb:[480,260], scheduler:[810,150], storage:[1030,140],
+  user:[30,140], scanners:[220,140], agent:[410,140], queue:[600,140], erp:[815,140], uplink:[1030,140],
+};
+const SHORT = {sources:['Reference sources','12 feeds · zones, rates …'], uplink:[null,'to the region'], queue:[null,'kept 6 hours'], erp:[null,'nightly, via files'], scheduler:[null,'scheduled jobs']};
+for (const n of N) {
+  if (LAYOUT[n.id]) [n.x, n.w] = LAYOUT[n.id];
+  if (SHORT[n.id]) { n.t = SHORT[n.id][0] || n.t; n.s = SHORT[n.id][1]; }
+}
+// Spread the layout: positions scale, box sizes stay, so every gap and arrow gets longer.
+const KX = 1.1, KY = 1.32;
+for (const n of N) { n.x = Math.round(n.x * KX); n.y = Math.round(n.y * KY); if (n.bus) n.w = Math.round(n.w * KX); }
+const byId = Object.fromEntries(N.map(n => [n.id, {w:W, h:H, ...n}]));
+Object.assign(N, N.map(n => byId[n.id]));
+
+// edges: [id, from, to, label, dx, via(B) → points, labelPos(B, geo) → [x, y]]
+const bottom = n => n.y + n.h, midX = n => n.x + n.w / 2;
+const E = [
+ ['sources-builder','sources','builder','12 sources'],
+ ['builder-gbus','builder','gbus','routing book'],
+ ['gbus-addr','gbus','addr','unknown places'],
+ ['ops-builder','ops','builder','corrections', 0, B => [[midX(B.ops), B.ops.y], [midX(B.ops), B.ops.y - 22], [midX(B.builder) + 40, B.ops.y - 22], [midX(B.builder) + 40, B.builder.y]]],
+ ['ops-addr','ops','addr','fixes'],
+ ['builder-gdb','builder','gdb','reads / writes'],
+ ['gbusmgr-gbus','gbusmgr','gbus','topics'],
+ ['addr-gdb','addr','gdb','reads / writes', 0, B => [[B.addr.x + 40, bottom(B.addr)], [B.addr.x + 40, bottom(B.gdb) + 22], [B.gdb.x + B.gdb.w - 40, bottom(B.gdb) + 22], [B.gdb.x + B.gdb.w - 40, bottom(B.gdb)]], B => [B.addr.x + 40, (bottom(B.addr) + B.gdb.y) / 2 + 20]],
+ ['gbus-mirrorin','gbus','mirrorin','routing book', 0, null, (B, g) => [g.mx, (bottom(B.gbusmgr) + B.mirrorin.y) / 2 + 4]],
+ ['mirrorout-gbus','mirrorout','gbus','unknown places', 0, null, (B, g) => [g.mx, (bottom(B.gdb) + 22 + B.mirrorout.y) / 2 + 4]],
+ ['mirrorin-rbus','mirrorin','rbus','local copy'],
+ ['rbus-mirrorout','rbus','mirrorout',''],
+ ['acctmgr-rbus','acctmgr','rbus','topics + access'], ['rbus-engine','rbus','engine','scans + book',-22],
+ ['engine-rbus','engine','rbus','changes · reports',22],
+ ['rbus-counters','rbus','counters','reports',-22],
+ ['counters-rbus','counters','rbus','totals',22],
+ ['rbus-shipwriter','rbus','shipwriter','changes',-22],
+ ['shipwriter-rbus','shipwriter','rbus','ack',22],
+ ['rbus-refwriter','rbus','refwriter','book + totals'],
+ ['rbus-archiver','rbus','archiver','deliveries'],
+ ['shipwriter-rdb','shipwriter','rdb','parcels'],
+ ['refwriter-rdb','refwriter','rdb',''],
+ ['archiver-storage','archiver','storage',''],
+ ['scheduler-rbus','scheduler','rbus','expected orders', 0, null, (B, g) => [g.mx, (bottom(B.archiver) + B.scheduler.y) / 2 + 4]],
+ ['scheduler-rdb','scheduler','rdb','writes dashboards · stats', 0, null, (B, g) => [g.mx, bottom(B.scheduler) + 15]],
+ ['scheduler-storage','scheduler','storage','reports'],
+ ['erp-scheduler','erp','scheduler','nightly import'],
+ ['user-web','user','web',''],
+ ['web-api','web','api',''],
+ ['api-rdb','api','rdb','parcels · dashboard', 0, null, (B, g) => [g.mx, bottom(B.api) + 15]],
+ ['scanners-agent','scanners','agent',''],
+ ['ov-gbus-rbus','gbus','rbus','nightly routing book'],
+ ['ov-rbus-rdb','rbus','rdb','parcels + totals'],
+ ['ov-agent-uplink','agent','uplink','scans'],
+ ['agent-queue','agent','queue','scans'],
+ ['queue-uplink','queue','uplink','', 0, B => [[midX(B.queue), bottom(B.queue)], [midX(B.queue), bottom(B.queue) + 40], [midX(B.uplink), bottom(B.uplink) + 40], [midX(B.uplink), bottom(B.uplink)]]],
+ ['uplink-rbus','uplink','rbus','scans.* (TLS)', 0, B => { const r = Math.max(B.uplink.x + B.uplink.w, B.rbus.x + B.rbus.w) + 20; return [[B.uplink.x + B.uplink.w, B.uplink.y + B.uplink.h / 2], [r, B.uplink.y + B.uplink.h / 2], [r, B.rbus.y + B.rbus.h / 2], [B.rbus.x + B.rbus.w, B.rbus.y + B.rbus.h / 2]]; }, B => [B.uplink.x - 14, B.uplink.y - 14]],
+];
+
+// ---------- Draw map ----------
+const svg = document.getElementById('map');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const defs = el('defs');
+for (const id of ['arrow', 'arrowOn']) {
+  const m = el('marker', {id, viewBox:'0 0 10 10', refX:9, refY:5, markerWidth:7, markerHeight:7, orient:'auto-start-reverse'}, defs);
+  el('path', {d:'M0,0 L10,5 L0,10 z'}, m);
+}
+const bands = [
+  ['GLOBAL', 'one cluster · builds and publishes the routing book for everyone', 10, 300, 'var(--band-g)', 'var(--global)'],
+  ['REGION', 'one per region (eu-west, us-east, ap-south …) · shared by many customers', 315, 755, 'var(--band-r)', 'var(--regional)'],
+  ['CUSTOMER', 'one per customer · runs in the customer’s warehouses', 775, 900, 'var(--band-t)', 'var(--tenant)'],
+];
+const bandText = [];
+for (const [name, sub, y0, y1, fill, col] of bands) {
+  el('rect', {x:6, y:y0 * KY, width:1188 * KX, height:(y1 - y0) * KY, rx:14, fill, stroke:col, 'stroke-opacity':.35, 'stroke-dasharray':'4 5'});
+  const halo = {stroke:fill, 'stroke-width':6, 'paint-order':'stroke'};
+  bandText.push([{x:24, y:y0 * KY + 26, class:'band-label', fill:col, ...halo}, name], [{x:24 + name.length * 10.4 + 14, y:y0 * KY + 26, class:'band-sub', ...halo}, sub]);
+}
+
+function anchors(a, b, dx = 0) {
+  const ax1 = a.x + a.w, bx1 = b.x + b.w, ay1 = a.y + a.h, by1 = b.y + b.h;
+  if (ay1 <= b.y || by1 <= a.y) { // vertical relation
+    const down = ay1 <= b.y;
+    const ya = down ? ay1 : a.y, yb = down ? b.y : by1;
+    const lo = Math.max(a.x, b.x) + 10, hi = Math.min(ax1, bx1) - 10;
+    if (lo <= hi) {
+      const narrow = a.w <= b.w ? a : b;
+      const x = clamp(narrow.x + narrow.w / 2 + dx, lo, hi);
+      return {d:`M${x},${ya} L${x},${yb}`, mx:x, my:(ya + yb) / 2};
+    }
+    const xa = clamp(b.x + b.w / 2, a.x + 14, ax1 - 14), xb = clamp(a.x + a.w / 2, b.x + 14, bx1 - 14);
+    const my = (ya + yb) / 2;
+    return {d:`M${xa},${ya} C${xa},${my} ${xb},${my} ${xb},${yb}`, mx:Math.max(xa, xb) + 2, my:my + 4};
+  }
+  const right = ax1 <= b.x; // horizontal relation
+  const xa = right ? ax1 : a.x, xb = right ? b.x : bx1;
+  const y = (Math.max(a.y, b.y) + Math.min(ay1, by1)) / 2 + dx;
+  return {d:`M${xa},${y} L${xb},${y}`, mx:(xa + xb) / 2, my:y - 9, h:true, gap:Math.abs(xb - xa), top:Math.min(a.y, b.y)};
+}
+
+const edgeLayer = el('g'), nodeLayer = el('g'), labelLayer = el('g'), packetLayer = el('g');
+const EDGES = {};
+const DEEP = new Set(['ops','gdb','gbusmgr','addr','acctmgr','mirrorin','mirrorout','counters','shipwriter','refwriter','archiver','storage','queue','erp']);
+let detail = false;
+const edgeShown = e => detail ? !e.ov : !e.deep;
+for (const [id, f, t, label, dx = 0, viaFn, lpFn] of E) {
+  let geo;
+  const via = viaFn && viaFn(byId);
+  if (via) { geo = {d:'M' + via.map(p => p.join(',')).join(' L'), mx:(via[1][0] + via[2][0]) / 2, my:(via[1][1] + via[2][1]) / 2 - 8}; if (!lpFn && via[1][1] === via[2][1]) geo.h = true; }
+  else geo = anchors(byId[f], byId[t], dx);
+  // a label wider than its gap would sit on the boxes: lift it above them; paired up/down labels are staggered
+  if (label && geo.h && label.length * 6.4 > geo.gap - 10) geo.my = geo.top - 7;
+  // a down/up pair: down label left of its line, up label right of its line, so neither line crosses the other's text
+  let anchor = geo.h ? 'middle' : 'start';
+  // and down labels on an upper row, up labels on a lower one, so neighbouring pairs never share a row
+  if (label && !geo.h && !via && dx < 0) { anchor = 'end'; geo.mx -= 6; geo.my -= 9; }
+  if (label && !geo.h && !via && dx > 0) geo.my += 12;
+  if (lpFn) [geo.mx, geo.my] = lpFn(byId, geo);
+  const ov = id.startsWith('ov-'), deep = DEEP.has(f) || DEEP.has(t), cls = ov ? ' ov' : deep ? ' deep' : '';
+  const p = el('path', {d:geo.d, class:'edge' + cls, 'marker-end':'url(#arrow)'}, edgeLayer);
+  let lab = null;
+  if (label) {
+    lab = el('text', {x:anchor === 'start' ? geo.mx + 6 : geo.mx, y:geo.my, 'text-anchor':anchor, class:'elabel' + cls, hidden:''}, labelLayer);
+    lab.textContent = label;
+  }
+  EDGES[id] = {id, f, t, p, lab, ov, deep};
+}
+// band titles above the arrows
+for (const [a, txt] of bandText) el('text', a, labelLayer).textContent = txt;
+const NODES = {};
+for (const n of N) {
+  const g = el('g', {class:`node ${n.l}${n.bus ? ' bus' : ''}${DEEP.has(n.id) ? ' deep' : ''}`, tabindex:0, role:'button', 'aria-label':n.t}, nodeLayer);
+  el('rect', {class:'box', x:n.x, y:n.y, width:n.w, height:n.h, rx:10}, g);
+  el('rect', {class:'stripe', x:n.x, y:n.y + 10, width:4, height:n.h - 20, rx:2}, g);
+  if (n.bus) {
+    const t = el('text', {x:n.x + 20, y:n.y + 28, class:'t1'}, g); t.textContent = n.t;
+    const s = el('text', {x:n.x + 170, y:n.y + 28, class:'t2'}, g); s.textContent = '— ' + n.s;
+  } else {
+    const t = el('text', {x:n.x + 14, y:n.y + 23, class:'t1'}, g); t.textContent = n.t;
+    const s = el('text', {x:n.x + 14, y:n.y + 41, class:'t2'}, g); s.textContent = n.s;
+  }
+  g.addEventListener('click', () => onNode(n.id));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNode(n.id); } });
+  NODES[n.id] = g;
+}
+
+// ---------- Highlight helpers ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let packets = [], raf = 0;
+function clearMarks() {
+  for (const g of Object.values(NODES)) g.classList.remove('dim', 'on', 'sel', 'alarm', 'right', 'wrong');
+  for (const e of Object.values(EDGES)) { e.p.classList.remove('dim', 'on'); e.p.setAttribute('marker-end', 'url(#arrow)'); if (e.lab) e.lab.setAttribute('hidden', ''); }
+  stopPackets();
+  extLayer.replaceChildren();
+}
+function focusOn(nodes, edges, {dim = true, alarm = []} = {}) {
+  clearMarks();
+  const ns = new Set(nodes), es = new Set(edges.filter(id => edgeShown(EDGES[id])));
+  for (const id of es) { ns.add(EDGES[id].f); ns.add(EDGES[id].t); }
+  for (const [id, g] of Object.entries(NODES)) { if (ns.has(id)) g.classList.add('on'); else if (dim) g.classList.add('dim'); }
+  for (const id of alarm) { NODES[id].classList.remove('on'); NODES[id].classList.add('alarm'); }
+  for (const [id, e] of Object.entries(EDGES)) {
+    if (es.has(id)) { e.p.classList.add('on'); e.p.setAttribute('marker-end', 'url(#arrowOn)'); if (e.lab) e.lab.removeAttribute('hidden'); }
+    else if (dim) e.p.classList.add('dim');
+  }
+  startPackets([...es]);
+}
+function startPackets(ids, extra = []) {
+  stopPackets();
+  packets = [...ids.map(id => EDGES[id].p), ...extra].map((p, i) => ({path:p, len:p.getTotalLength(), c:el('circle', {r:5.5, class:'packet'}, packetLayer), off:i * 0.18}));
+  if (reduce) { for (const k of packets) { const pt = k.path.getPointAtLength(k.len * .6); k.c.setAttribute('cx', pt.x); k.c.setAttribute('cy', pt.y); } return; }
+  const t0 = performance.now();
+  const tick = now => {
+    for (const k of packets) {
+      const t = (((now - t0) / 1400) + k.off) % 1;
+      const pt = k.path.getPointAtLength(k.len * t);
+      k.c.setAttribute('cx', pt.x); k.c.setAttribute('cy', pt.y);
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function stopPackets() { cancelAnimationFrame(raf); packetLayer.replaceChildren(); packets = []; }
+
+// ---------- Pop-outs: systems outside Acme, shown only while their component is selected ----------
+// sat: [title, subtitle, x, y, 'in'|'out', arrow label, width?, curve label side 'left'?]; burst: chips in a card at [x, y, w].
+// Positions are final map coordinates (after the layout spread), placed in empty space next to their component.
+const EXT_W = 176; // pop-out box width
+const EXT = {
+  acctmgr: {sat:[['Billing system', 'plans · invoices', 282, 473, 'in', 'customers + plans', 160]]},
+  builder: {sat:[['Geocoding service', 'map coordinates', 33, 224, 'out', 'new depots', EXT_W, 'left']]},
+  api: {sat:[['Single sign-on', 'login · roles', 290, 782, 'in', 'who · which data'],
+             ['Customer integrations', 'public REST API', 44, 782, 'in', 'public API', EXT_W, 'left'],
+             ['Email + SMS gateway', 'delay alerts', 640, 782, 'out', 'alerts']]},
+  web: {sat:[['Customer portal', 'hosts the screens', 44, 782, 'in', 'loads the app']]},
+  sources: {burst:{x:20, y:176, w:240, cols:2, title:'Downloaded one after another nightly', chips:[
+    'Postal zones','Rate cards','Fuel index','Holidays','Customs tariffs','Airport slots','Port schedules','Weather alerts','Road closures',
+    'Depot list','Exchange rates','Sanctions list']}},
+};
+const extLayer = el('g');
+svg.appendChild(packetLayer); // packets above pop-outs
+function drawExtras(id) {
+  extLayer.replaceChildren();
+  const x = EXT[id]; if (!x) return [];
+  const node = byId[id], paths = [];
+  for (const [t, s, sx, sy, dir, label, bw = EXT_W, side] of x.sat || []) {
+    const box = {x:sx, y:sy, w:bw, h:H};
+    const geo = dir === 'in' ? anchors(box, node) : anchors(node, box);
+    // too long for the gap: lift it above the boxes, ending before the pop-out so it clears the OUTSIDE tag
+    let anchor = 'middle';
+    if (!geo.h && side === 'left') { const xs = geo.d.match(/M([\d.]+),[\d.]+ C.* ([\d.]+),[\d.]+$/); if (xs) { geo.mx = Math.min(+xs[1], +xs[2]) - 4; anchor = 'end'; } }
+    if (geo.h && label.length * 6.4 > geo.gap - 10) { geo.my = geo.top - 7; if (box.x > node.x) { geo.mx = box.x - 8; anchor = 'end'; } else { geo.mx = box.x + box.w + 8; anchor = 'start'; } }
+    paths.push(el('path', {d:geo.d, class:'edge on ext-edge', 'marker-end':'url(#arrowOn)'}, extLayer));
+    const lab = el('text', geo.h || anchor === 'end' ? {x:geo.mx, y:geo.my, 'text-anchor':anchor, class:'elabel'} : {x:geo.mx + 6, y:geo.my, class:'elabel'}, extLayer); lab.textContent = label;
+    const g = el('g', {class:'ext'}, extLayer);
+    el('rect', {class:'ext-box', x:box.x, y:box.y, width:bw, height:H, rx:10}, g);
+    const e1 = el('text', {x:box.x + 12, y:box.y - 6, class:'ext-eyebrow'}, g); e1.textContent = 'OUTSIDE ACME';
+    const t1 = el('text', {x:box.x + 12, y:box.y + 23, class:'ext-t1'}, g); t1.textContent = t;
+    const t2 = el('text', {x:box.x + 12, y:box.y + 41, class:'ext-t2'}, g); t2.textContent = s;
+  }
+  if (x.burst) {
+    const b = x.burst, cols = b.cols, cw = (b.w - 24 - (cols - 1) * 6) / cols, rows = Math.ceil(b.chips.length / cols), h = 32 + rows * 21;
+    const geo = anchors({x:b.x, y:b.y, w:b.w, h}, node);
+    paths.push(el('path', {d:geo.d, class:'edge on ext-edge', 'marker-end':'url(#arrowOn)'}, extLayer));
+    const card = el('g', {class:'ext'}, extLayer);
+    el('rect', {class:'ext-box', x:b.x, y:b.y, width:b.w, height:h, rx:12}, card);
+    const tt = el('text', {x:b.x + 12, y:b.y + 21, class:'ext-t2'}, card); tt.textContent = b.title;
+    b.chips.forEach((c, i) => {
+      const cx = b.x + 12 + (i % cols) * (cw + 6), cy = b.y + 30 + Math.floor(i / cols) * 21;
+      const chip = el('g', {class:'ext-chip', style:`animation-delay:${i * 35}ms`}, card);
+      el('rect', {x:cx, y:cy, width:cw, height:19, rx:9.5}, chip);
+      const ct = el('text', {x:cx + cw / 2, y:cy + 13.5, 'text-anchor':'middle'}, chip); ct.textContent = c;
+    });
+  }
+  return paths;
+}
+
+// ---------- Panel ----------
+const panel = document.getElementById('panel');
+const LV = {g:'Global', r:'Region', t:'Customer', p:'Customer system'};
+let mode = 'map', filter = 'all';
+
+function introPanel() {
+  panel.innerHTML = `
+    <span class="pill r">Start here</span>
+    <h2>Three levels, one job</h2>
+    <p><b style="color:var(--tenant)">Customer</b>: scanners in each warehouse record every parcel and send the scans out.</p>
+    <p><b style="color:var(--regional)">Region</b>: a shared cluster that turns scans into routes and delivery promises for many customers at once, and serves the web app.</p>
+    <p><b style="color:var(--global)">Global</b>: one cluster that builds the routing book every night and hands a copy to every region.</p>
+    <h3>Three ideas to keep</h3>
+    <ul>
+      <li>Components talk through the <b>event bus</b>, never directly.</li>
+      <li>The <b>routing engine</b> is the brain. It remembers every parcel and sends only changes.</li>
+      <li>The <b>regional database</b> is what the customer sees.</li>
+    </ul>
+    <p class="hint" style="margin-top:14px">${detail ? 'Full detail: every component.' : 'High level: only the core path. Switch to <b>Full detail</b> above for every component.'} Click any box for details · tab 2 plays the flows.</p>`;
+}
+function nodePanel(id) {
+  const n = byId[id];
+  const links = Object.values(EDGES).filter(e => (e.f === id || e.t === id) && edgeShown(e));
+  const ins = links.filter(e => e.t === id).map(e => byId[e.f].t), outs = links.filter(e => e.f === id).map(e => byId[e.t].t);
+  panel.innerHTML = `
+    <span class="pill ${n.l}">${LV[n.l]}</span><span class="pill ${n.l}" style="background:transparent;border:1px solid currentColor">${n.scope}</span>
+    <h2>${n.t}</h2>
+    <p>${n.what}</p>
+    <h3>Why it exists</h3><p>${n.why}</p>
+    ${n.facts.length ? `<h3>Good to know</h3><ul>${n.facts.map(f => `<li>${f}</li>`).join('')}</ul>` : ''}
+    ${ins.length || outs.length ? `<h3>Connections</h3><p class="hint">${ins.length ? 'From: ' + [...new Set(ins)].join(', ') : ''}${ins.length && outs.length ? '<br>' : ''}${outs.length ? 'To: ' + [...new Set(outs)].join(', ') : ''}</p>` : ''}
+    ${n.analogy ? `<div class="analogy">${n.analogy}</div>` : ''}
+    <div class="btnrow"><button class="btn ghost" id="back">← Overview</button></div>`;
+  document.getElementById('back').onclick = () => { applyFilter('all'); introPanel(); };
+  focusOn([id], links.map(e => e.id));
+  NODES[id].classList.replace('on', 'sel');
+  const extPaths = drawExtras(id);
+  if (extPaths.length) startPackets(links.map(e => e.id), extPaths);
+}
+function onNode(id) {
+  if (mode === 'quiz') return quizAnswer(id);
+  if (mode === 'flows') return;
+  // Clicking the already-selected component returns to the overview.
+  if (NODES[id].classList.contains('sel')) { applyFilter('all'); return introPanel(); }
+  nodePanel(id);
+}
+function applyFilter(f) {
+  filter = f;
+  for (const b of document.querySelectorAll('#filters .chip')) b.setAttribute('aria-pressed', b.dataset.f === f);
+  if (f === 'all') return clearMarks();
+  // 'live' lights the whole visible system at once: every box, every arrow with its label and moving packets
+  const keep = N.filter(n => (detail || !DEEP.has(n.id)) && (f === 'live' || (f === 'sched' ? n.sched : n.l === f))).map(n => n.id);
+  const ks = new Set(keep);
+  const es = Object.values(EDGES).filter(e => ks.has(e.f) && ks.has(e.t) && edgeShown(e)).map(e => e.id);
+  focusOn(keep, es);
+}
+function setDetail(on) {
+  detail = on;
+  svg.classList.toggle('hl', !on);
+  for (const b of document.querySelectorAll('#depth button')) b.setAttribute('aria-pressed', String((b.dataset.d === 'full') === on));
+}
+document.getElementById('depth').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setDetail(b.dataset.d === 'full');
+  if (mode !== 'map') setView('map'); else { applyFilter('all'); introPanel(); }
+});
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b || !b.dataset.f) return;
+  if (mode !== 'map') setView('map');
+  applyFilter(b.dataset.f); introPanel();
+});
+
+// ---------- Flows ----------
+const FLOWS = [
+ {name:'From a dock scan to “arrives Thursday”', blurb:'The main flow: one scan becomes a delivery promise on screen.', steps:[
+  {n:['scanners'], c:'A worker scans a parcel at the dock gate of a customer’s warehouse.'},
+  {e:['scanners-agent'], c:'The <b>warehouse agent</b> adds the site and the time, and batches scans every 30 s.'},
+  {e:['agent-queue'], c:'Batches land on the warehouse’s <b>local queue</b>. They are kept for <b>6 hours</b> in case the internet link drops.'},
+  {e:['queue-uplink'], c:'The <b>uplink</b> picks them up. It is the courier out of the warehouse.'},
+  {e:['uplink-rbus'], c:'It delivers them to the region’s <b>event bus</b>, into <span class="mono">scans.*</span>. Every message carries its customer.'},
+  {e:['rbus-engine'], c:'The <b>routing engine</b> places the address with the directory and picks the lane and price from the routing book: <i>this parcel goes Hamburg → Munich, arrives Thursday by 12:00</i>.'},
+  {e:['engine-rbus'], c:'It compares with what it last confirmed for this parcel and sends <b>only the change</b>.'},
+  {e:['rbus-shipwriter','shipwriter-rdb'], c:'The <b>shipment writer</b> writes the change into the <b>regional database</b>.'},
+  {e:['shipwriter-rbus','rbus-engine'], c:'It sends back an <b>ack</b>. The engine marks the change as delivered. With no ack within 10 min, it sends it again.'},
+  {e:['user-web','web-api','api-rdb'], c:'The customer opens Acme. The <b>web app → API → database</b> path shows the parcel and its promised time, usually seconds after the scan.'},
+ ]},
+ {name:'The nightly routing-book update', blurb:'How new prices and rules reach every region.', steps:[
+  {n:['sources'], c:'Every evening, 12 outside sources (postal zones, rate cards, holidays …) are downloaded one by one, <b>19:00–02:00 CET</b>.'},
+  {e:['sources-builder','builder-gdb'], c:'Each download is saved into the <b>global database</b>, the workshop. At <b>03:00 CET</b> the <b>builder</b> makes one merged routing book from it.'},
+  {e:['builder-gbus'], c:'It publishes the book <b>and the address directory</b> to the <b>global event bus</b>, the shop window. Regions only ever see this copy, never the database.'},
+  {e:['gbus-mirrorin','mirrorin-rbus'], c:'In <b>every region</b>, the mirror job copies the topics into the regional bus.'},
+  {e:['rbus-engine'], c:'The <b>routing engine</b> loads the new book and re-plans only the parcels on changed lanes, so tomorrow’s holiday moves today’s promises.'},
+  {e:['rbus-refwriter','refwriter-rdb'], c:'The <b>reference writer</b> stores the book in the regional database so the web app can show prices and depots.'},
+  {e:['engine-rbus','rbus-mirrorout','mirrorout-gbus'], c:'Addresses the engine could not place travel back <b>up</b> to global …'},
+  {e:['gbus-addr','ops-addr','ops-builder'], c:'… the <b>address directory</b> collects them, a daily job auto-matches what it can, and operators fix the rest in the <b>ops console</b>. The fix ships with the <b>next nightly build</b>.'},
+ ]},
+ {name:'Totals, dashboards and reports', blurb:'Everything that is not one parcel at a time.', steps:[
+  {e:['engine-rbus','rbus-counters'], c:'Besides changes, the engine emits full per-parcel reports. The <b>counters</b> read them.'},
+  {e:['counters-rbus','rbus-refwriter','refwriter-rdb'], c:'They keep running totals per customer (in transit, delayed, delivered today). The reference writer stores them for the overview screens.'},
+  {e:['erp-scheduler'], c:'At 01:00 CET the <b>scheduler</b> imports tomorrow’s orders from each customer’s <b>ERP</b>.'},
+  {e:['scheduler-rbus','rbus-engine'], c:'It publishes them to the bus, so the engine expects those parcels before the first scan.'},
+  {e:['scheduler-rdb'], c:'Every <b>15 min</b> it recalculates each customer’s dashboard and saves it as one row. At 04:00 it computes the daily stats.'},
+  {e:['user-web','web-api','api-rdb'], c:'When the customer opens the <b>dashboard</b>, the API reads that pre-computed row. That is why dashboard numbers can trail the parcel list by up to 15 min.'},
+  {e:['scheduler-storage'], c:'At 06:00 it writes invoice and SLA report files to object storage.'},
+  {e:['rbus-archiver','archiver-storage'], c:'Meanwhile the <b>archiver</b> stores delivery photos and signatures.'},
+ ]},
+ {name:'When the brain restarts', blurb:'Why a delivery promise can briefly flicker.', steps:[
+  {n:['engine'], c:'The <b>routing engine</b> keeps every open parcel in memory. Every <b>15 min</b> it saves a snapshot to object storage.'},
+  {n:['engine'], alarm:['engine'], c:'If it crashes (for example, runs out of memory while loading a big routing book), it restarts from the <b>last snapshot</b>.'},
+  {e:['rbus-engine'], alarm:['engine'], c:'It rewinds to the bus position saved in that snapshot and <b>re-reads</b> everything since. No scans are lost.'},
+  {e:['engine-rbus','rbus-shipwriter','shipwriter-rdb'], alarm:['engine'], c:'Some changes are sent and written twice. The writer keeps the newest, so the screen settles within minutes.'},
+  {e:['user-web','web-api','api-rdb'], c:'Customers may see a promise flicker during those minutes. It is expected, not data loss.'},
+ ]},
+];
+let fi = 0, si = 0, autoplay = 0;
+function flowPanel() {
+  const f = FLOWS[fi];
+  if (si === f.steps.length) return flowEndPanel();
+  const st = f.steps[si];
+  panel.innerHTML = `
+    <div class="flowpick">${FLOWS.map((x, i) => `<button data-fi="${i}" aria-pressed="${i === fi}"><b>${i + 1}. ${x.name}</b><span>${x.blurb}</span></button>`).join('')}</div>
+    <div class="flowtitle"><span>FLOW ${fi + 1} OF ${FLOWS.length}</span>${f.name}</div>
+    <div class="steps">${f.steps.map((_, i) => `<i data-si="${i}" class="${i < si ? 'done' : i === si ? 'cur' : ''}"></i>`).join('')}</div>
+    <div class="stepno">STEP ${si + 1} / ${f.steps.length}</div>
+    <p class="caption">${st.c}</p>
+    <div class="btnrow">
+      <button class="btn ghost" id="prev" ${si === 0 ? 'disabled' : ''}>← Back</button>
+      <button class="btn" id="next">${si === f.steps.length - 1 ? 'Finish flow ✓' : 'Next →'}</button>
+      <button class="btn ghost" id="auto">${autoplay ? '❚❚ Pause' : '▶ Autoplay'}</button>
+    </div>`;
+  focusOn(st.n || [], st.e || [], {alarm:st.alarm || []});
+  panel.querySelectorAll('[data-fi]').forEach(b => b.onclick = () => { fi = +b.dataset.fi; si = 0; flowPanel(); });
+  panel.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { si = +b.dataset.si; flowPanel(); });
+  document.getElementById('prev').onclick = () => step(-1);
+  document.getElementById('next').onclick = () => step(1);
+  document.getElementById('auto').onclick = () => { if (autoplay) { clearInterval(autoplay); autoplay = 0; } else autoplay = setInterval(() => step(1), 4500); flowPanel(); };
+}
+// After the last step comes an end card; the next flow starts only on an explicit click (autoplay stops there).
+function flowEndPanel() {
+  if (autoplay) { clearInterval(autoplay); autoplay = 0; }
+  const f = FLOWS[fi], nx = FLOWS[(fi + 1) % FLOWS.length];
+  clearMarks();
+  for (const g of Object.values(NODES)) g.classList.add('dim');
+  for (const e of Object.values(EDGES)) e.p.classList.add('dim');
+  panel.innerHTML = `
+    <div class="flowend">
+      <div class="done-mark">✓</div>
+      <span>END OF FLOW ${fi + 1}</span>
+      <h2>${f.name}</h2>
+      <p class="hint">${f.steps.length} steps · ${f.blurb}</p>
+    </div>
+    <div class="upnext"><span>UP NEXT · FLOW ${(fi + 1) % FLOWS.length + 1}</span><b>${nx.name}</b><p class="hint">${nx.blurb}</p></div>
+    <div class="btnrow">
+      <button class="btn ghost" id="prev">← Back</button>
+      <button class="btn" id="next">Start flow ${(fi + 1) % FLOWS.length + 1} →</button>
+      <button class="btn ghost" id="replay">↺ Replay this flow</button>
+    </div>`;
+  document.getElementById('prev').onclick = () => step(-1);
+  document.getElementById('next').onclick = () => step(1);
+  document.getElementById('replay').onclick = () => { si = 0; flowPanel(); };
+}
+function step(d) {
+  const f = FLOWS[fi];
+  if (si === f.steps.length && d > 0) { fi = (fi + 1) % FLOWS.length; si = 0; return flowPanel(); }
+  si = Math.max(0, Math.min(f.steps.length, si + d));
+  flowPanel();
+}
+
+// ---------- Quiz ----------
+const Q = [
+ {q:'Where does a scan become a route and a delivery promise?', a:['engine'], why:'The routing engine holds the routing book in memory and plans every parcel.'},
+ {q:'Scans leave the warehouse through which component?', a:['uplink'], why:'The uplink carries them from the local queue to the regional bus over TLS.'},
+ {q:'Which component knows that “the old mill” is 12 Hauptstraße?', a:['addr'], why:'The address directory maps raw label text to known places.'},
+ {q:'Where does the web app read its data from?', a:['rdb','api'], why:'Web app → API service → regional database.'},
+ {q:'Who keeps “312 delayed” up to date for each customer?', a:['counters'], why:'The counters keep running totals per customer.'},
+ {q:'Which component recalculates dashboards every 15 minutes?', a:['scheduler'], why:'The scheduler runs the dashboard job every 15 min.'},
+ {q:'A new public holiday was announced: which component builds it into the routing book?', a:['builder'], why:'The global builder makes the routing book nightly at 03:00 CET.'},
+];
+let qi = 0, score = 0, answered = false;
+function quizPanel() {
+  clearMarks();
+  if (qi >= Q.length) {
+    panel.innerHTML = `<span class="pill g">Done</span><h2>You scored</h2><div class="score">${score} / ${Q.length}</div>
+      <p class="hint">${score === Q.length ? 'Perfect. You know the map.' : 'Click any box on the map to review it.'}</p>
+      <div class="btnrow"><button class="btn" id="again">Play again</button></div>`;
+    document.getElementById('again').onclick = () => { qi = 0; score = 0; quizPanel(); };
+    return;
+  }
+  answered = false;
+  panel.innerHTML = `<span class="pill t">Question ${qi + 1} of ${Q.length}</span>
+    <h2>${Q[qi].q}</h2><p class="hint">Click the component on the map.</p>
+    <p class="feedback" id="fb"></p><p class="hint" id="why"></p>
+    <div class="btnrow"><button class="btn" id="qnext" disabled>Next question →</button><span class="hint" style="align-self:center">Score ${score}</span></div>`;
+  document.getElementById('qnext').onclick = () => { qi++; quizPanel(); };
+}
+function quizAnswer(id) {
+  if (answered || qi >= Q.length) return;
+  answered = true;
+  const ok = Q[qi].a.includes(id);
+  if (ok) score++;
+  NODES[id].classList.add(ok ? 'right' : 'wrong');
+  if (!ok) NODES[Q[qi].a[0]].classList.add('right');
+  const fb = document.getElementById('fb');
+  fb.textContent = ok ? 'Correct!' : `Not quite: it’s ${byId[Q[qi].a[0]].t}.`;
+  fb.className = 'feedback ' + (ok ? 'ok' : 'no');
+  document.getElementById('why').textContent = Q[qi].why;
+  document.getElementById('qnext').disabled = false;
+  document.getElementById('qnext').focus();
+}
+
+// ---------- 24h clock (local time, CET = UTC+1) ----------
+const TZ_OFFSET = 1, TZ_LABEL = 'CET', TZ_NAME = 'Europe/Berlin'; // local zone: hours from UTC, label shown, IANA name for "Jump to now"
+const EVERY_MIN = 15; // interval of the 'every' event, in minutes
+const EV = [
+ {k:'arc', from:'19:00', to:'02:00', col:'var(--global)', r:226, t:'Sources download', d:'12 reference sources, one after another (18:00–01:00 UTC)'},
+ {k:'pt', at:'03:00', col:'var(--global)', r:226, t:'Routing-book build', d:'Builder merges the sources and starts publishing (02:00 UTC)'},
+ {k:'arc', from:'03:00', to:'05:00', col:'var(--global)', r:198, t:'Book reaches the regions', d:'Publish → mirror → engine reload and re-plan. The heaviest memory moment of the day.'},
+ {k:'pt', at:'01:00', col:'var(--platform)', r:170, t:'Order import', d:'Scheduler · tomorrow’s orders from each customer’s ERP (00:00 UTC)'},
+ {k:'pt', at:'04:00', col:'var(--platform)', r:170, t:'Daily stats', d:'Scheduler · on-time %, delays per lane; feeds the trend charts (03:00 UTC)'},
+ {k:'pt', at:'06:00', col:'var(--platform)', r:170, t:'Invoice + SLA reports', d:'Scheduler · report files in object storage (05:00 UTC)'},
+ {k:'pt', at:'09:00', col:'var(--global)', r:226, t:'Address auto-match', d:'Global · places unknown addresses it can (08:00 UTC)'},
+ {k:'every', col:'var(--regional)', r:142, t:'Every 15 minutes', d:'Dashboard recalculation · engine snapshot'},
+ {k:'ring', col:'var(--tenant)', r:116, t:'Scans all day', d:'Warehouses scan around the clock; batches stream in every 30 s'},
+];
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const fmt = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const dial = document.getElementById('dial');
+const C = 260;
+const pol = (min, r) => { const a = (min / 1440) * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+function arcPath(m0, m1, r) {
+  const span = ((m1 - m0) + 1440) % 1440;
+  const [x0, y0] = pol(m0, r), [x1, y1] = pol(m0 + span, r);
+  return `M${x0},${y0} A${r},${r} 0 ${span > 720 ? 1 : 0} 1 ${x1},${y1}`;
+}
+(function drawDial() {
+  const d = (t, a) => el(t, a, dial);
+  d('circle', {cx:C, cy:C, r:244, fill:'var(--bg)', stroke:'var(--line)'});
+  for (let h = 0; h < 24; h++) {
+    const [x1, y1] = pol(h * 60, 236), [x2, y2] = pol(h * 60, h % 6 ? 230 : 222);
+    d('line', {x1, y1, x2, y2, stroke:'var(--muted)', 'stroke-width':h % 6 ? 1 : 2});
+    if (h % 3 === 0) { const [x, y] = pol(h * 60, 252); const t = d('text', {x, y:y + 4, 'text-anchor':'middle', class:'hourlbl'}); t.textContent = String(h).padStart(2, '0'); }
+  }
+  for (const e of EV) {
+    if (e.k === 'arc') e.mark = d('path', {d:arcPath(toMin(e.from), toMin(e.to), e.r), class:'arc', stroke:e.col});
+    if (e.k === 'pt') { const [x, y] = pol(toMin(e.at), e.r); e.mark = d('circle', {cx:x, cy:y, r:9, fill:e.col, class:'dot'}); }
+    if (e.k === 'every') for (let m = 0; m < 1440; m += EVERY_MIN) { const [x, y] = pol(m, e.r); d('circle', {cx:x, cy:y, r:3.2, fill:e.col}); }
+    if (e.k === 'ring') d('circle', {cx:C, cy:C, r:e.r, fill:'none', stroke:e.col, 'stroke-width':10, 'stroke-dasharray':'3 5', opacity:.6});
+  }
+  d('line', {id:'handLine', class:'hand', x1:C, y1:C, x2:C, y2:C - 236});
+  d('circle', {cx:C, cy:C, r:6, fill:'var(--ink)'});
+  const t = d('text', {id:'clockT', x:C, y:C + 52, 'text-anchor':'middle', class:'clocktime'});
+  const s = d('text', {id:'clockS', x:C, y:C + 74, 'text-anchor':'middle', class:'clocksub'});
+})();
+const evBox = document.getElementById('events');
+const ORDER = [...EV].sort((a, b) => (toMin(a.at || a.from || '00:00') - 12 * 60 + 1440) % 1440 - (toMin(b.at || b.from || '00:00') - 12 * 60 + 1440) % 1440);
+evBox.innerHTML = ORDER.map((e, i) => `<div class="ev" data-i="${EV.indexOf(e)}"><div class="when"><b>${e.at || (e.from ? e.from + '–' + e.to : e.k === 'every' ? 'every ' + EVERY_MIN + ' min' : 'all day')}</b>${TZ_LABEL}</div><div class="what"><b>${e.t}</b><span>${e.d}</span></div></div>`).join('');
+function isLive(e, m) {
+  if (e.k === 'ring' || e.k === 'every') return e.k === 'ring' || m % EVERY_MIN < 10;
+  if (e.k === 'pt') { const d = Math.abs(((m - toMin(e.at)) + 720 + 1440) % 1440 - 720); return d <= 30; }
+  const a = toMin(e.from), span = ((toMin(e.to) - a) + 1440) % 1440;
+  return ((m - a) + 1440) % 1440 <= span;
+}
+const slider = document.getElementById('hour');
+function setTime(m) {
+  m = ((Math.round(m / 10) * 10) % 1440 + 1440) % 1440;
+  slider.value = m;
+  const [x, y] = pol(m, 236);
+  const h = document.getElementById('handLine'); h.setAttribute('x2', x); h.setAttribute('y2', y);
+  document.getElementById('clockT').textContent = fmt(m) + ' ' + TZ_LABEL;
+  document.getElementById('clockS').textContent = fmt(m - TZ_OFFSET * 60 + 1440) + ' UTC';
+  const now = [];
+  for (const div of evBox.children) {
+    const e = EV[+div.dataset.i], live = isLive(e, m);
+    div.classList.toggle('live', live); div.classList.toggle('quiet', !live);
+    if (e.mark) e.mark.classList.toggle(e.k === 'pt' ? 'pulse' : 'live', live);
+    if (live && (e.k === 'pt' || e.k === 'arc')) now.push(e);
+  }
+  const key = now.map(e => e.t).join('|');
+  if (key !== spotKey) {
+    spotKey = key;
+    document.getElementById('spot').innerHTML = now.length
+      ? `<div class="k">Happening around ${fmt(m)} ${TZ_LABEL}</div>` + now.map(e => `<div class="item"><div class="big">${e.t}</div><div class="sm">${e.d}</div></div>`).join('')
+      : `<div class="k">${fmt(m)} ${TZ_LABEL}</div><div class="item"><div class="big">Quiet hours</div><div class="sm">Only the background work runs: scans keep streaming in, and dashboards and snapshots repeat every 15 min.</div></div>`;
+  }
+  return key;
+}
+let spotKey = null;
+slider.addEventListener('input', () => setTime(+slider.value));
+let dragging = false;
+const dialMin = ev => { const r = dial.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width * 520 - C, y = (ev.clientY - r.top) / r.height * 520 - C; return ((Math.atan2(y, x) + Math.PI / 2) / (2 * Math.PI) * 1440 + 1440) % 1440; };
+dial.addEventListener('pointerdown', ev => { dragging = true; dial.setPointerCapture(ev.pointerId); setTime(dialMin(ev)); });
+dial.addEventListener('pointermove', ev => { if (dragging) setTime(dialMin(ev)); });
+dial.addEventListener('pointerup', () => dragging = false);
+let dayTimer = 0;
+document.getElementById('playDay').onclick = e => {
+  if (dayTimer) { clearTimeout(dayTimer); dayTimer = 0; e.target.textContent = '▶ Play the day'; return; }
+  e.target.textContent = '❚❚ Pause';
+  // 10 min per 300 ms; hold 3 s whenever something new starts, so the audience can read it.
+  let prev = spotKey;
+  const tick = () => {
+    const key = setTime(+slider.value + 10);
+    const changedToEvent = key !== prev && key !== '';
+    prev = key;
+    dayTimer = setTimeout(tick, changedToEvent ? 3000 : 300);
+  };
+  dayTimer = setTimeout(tick, 300);
+};
+document.getElementById('nowBtn').onclick = () => {
+  const p = new Intl.DateTimeFormat('en-GB', {timeZone:TZ_NAME, hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date());
+  setTime(toMin(p));
+};
+setTime(180);
+
+// ---------- Regions (fictional numbers) ----------
+const LIVE = [
+ {r:'eu-west', n:84, cloud:'Cloud A · Dublin', note:'The first region and by far the largest.'},
+ {r:'us-east', n:41, cloud:'Cloud A · Virginia', note:'North American customers.'},
+ {r:'ap-south', n:12, cloud:'Cloud B · Singapore', note:'Newest region, growing.'},
+ {r:'dedicated-1', n:1, cloud:'Cloud A', note:'A region dedicated to a single large customer.'},
+];
+const IDLE = [
+ ['eu-north', 'Cloud C', 'no customers yet'], ['sa-east', 'Cloud A', 'pilot only'], ['test-1', '', 'internal testing'],
+];
+const total = LIVE.reduce((s, x) => s + x.n, 0);
+document.getElementById('realmcols').innerHTML = `
+  <div class="cloud" style="grid-column:1/-1">
+    <h3>Serving customers: ${LIVE.length} regions · ${total} customers</h3>
+    <p class="hint">These are the regions we keep healthy and monitor.</p>
+    <div class="livegrid">${LIVE.map(x => `
+      <div class="livecard"><div class="lc-top"><b>${x.r}</b><span class="lc-n">${x.n}</span></div>
+        <div class="lc-bar"><i style="width:${Math.max(2, x.n / LIVE[0].n * 100)}%"></i></div>
+        <div class="lc-cloud">${x.cloud} · ${x.n === 1 ? '1 customer' : x.n + ' customers'}</div><p class="hint" style="margin:6px 0 0">${x.note}</p></div>`).join('')}</div>
+  </div>
+  <div class="cloud">
+    <h3>Global: 1 cluster</h3><p class="hint">Shared by every region.</p>
+    <div class="realm global"><b>global-prod</b><span>builder · address directory · ops console</span></div>
+  </div>
+  <div class="cloud" style="grid-column:span 2">
+    <h3>Deployed but no customers: ${IDLE.length} regions</h3>
+    <p class="hint">Same stack, kept running. Each one costs money with no users.</p>
+    <div class="idlegrid">${IDLE.map(([r, c, d]) => `<div class="realm"><b>${r}</b><span>${[c, d].filter(Boolean).join(' · ')}</span></div>`).join('')}</div>
+  </div>`;
+
+// ---------- Views & keys ----------
+function setView(v) {
+  if (autoplay) { clearInterval(autoplay); autoplay = 0; }
+  mode = v;
+  for (const b of document.querySelectorAll('nav.tabs button')) b.setAttribute('aria-selected', b.dataset.view === v);
+  const onStage = ['map', 'flows', 'quiz'].includes(v);
+  document.getElementById('stage').hidden = !onStage;
+  document.getElementById('clock').hidden = v !== 'clock';
+  document.getElementById('realms').hidden = v !== 'realms';
+  document.getElementById('filters').hidden = v !== 'map';
+  if (v !== 'clock' && dayTimer) document.getElementById('playDay').click();
+  if (v === 'map') { applyFilter('all'); introPanel(); }
+  if (v === 'flows' || v === 'quiz') setDetail(true);
+  if (v === 'flows') flowPanel();
+  if (v === 'quiz') { qi = 0; score = 0; quizPanel(); }
+  if (!onStage) stopPackets();
+}
+document.querySelector('nav.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.view); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  if (/^[1-9]$/.test(e.key) && +e.key <= TABS.length) setView(TABS[+e.key - 1]);
+  else if (mode === 'flows' && e.key === 'ArrowRight') step(1);
+  else if (mode === 'flows' && e.key === 'ArrowLeft') step(-1);
+  else if (mode === 'clock' && e.key === 'ArrowRight') setTime(+slider.value + 30);
+  else if (mode === 'clock' && e.key === 'ArrowLeft') setTime(+slider.value - 30);
+  else if (e.key === 'Escape' && mode === 'map') { applyFilter('all'); introPanel(); }
+  else if ((e.key === 'h' || e.key === 'H') && mode === 'map') { setDetail(!detail); applyFilter('all'); introPanel(); }
+});
+// Drop the tabs this page doesn't use and renumber the key hints; a map-only page hides the tab bar.
+for (const b of document.querySelectorAll('nav.tabs button')) if (!TABS.includes(b.dataset.view)) b.remove();
+document.querySelectorAll('nav.tabs button kbd').forEach((k, i) => k.textContent = i + 1);
+if (TABS.length === 1) document.querySelector('nav.tabs').hidden = true;
+setDetail(false);
+setView('map');
+</script>

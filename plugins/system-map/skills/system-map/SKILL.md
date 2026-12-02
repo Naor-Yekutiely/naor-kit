@@ -1,0 +1,97 @@
+---
+name: system-map
+description: Build an interactive "live map" architecture explainer for a software system and publish it as a Claude artifact (HTML). Use it when the user asks for a system design or architecture overview, an architecture explainer or walkthrough, a "how does X work" page, a component map, or onboarding material on a system's architecture for engineers or non-engineers (CS, SRE, PMs). The page has a clickable map in levels with a High level / Full detail toggle, side panels with what each part does, pop-outs for outside systems, and optional tabs: animated flows, a 24-hour job clock, deployments, and a quiz.
+---
+
+# System map
+
+You build one self-contained HTML page that explains a real system: what its parts are, how they connect, and how data moves through it. The audience is usually mixed, and many of them are not engineers. They should leave understanding the system, not just having seen a diagram.
+
+The look, feel and interaction model are fixed. They come from `assets/template.html`, a working page for the fictional "Acme Parcel" system. **Build every page from that template:** keep its engine, CSS and behavior, and replace its data. Do not redesign it, and do not start from a blank page.
+
+## Step 1: Ask first (one round, before any research)
+
+Ask with AskUserQuestion in a single call. Skip any question the request already answers.
+
+1. **Tabs** (multiSelect). System map is always included; don't list it as an option. The options are:
+   - *Play a flow*: animated end-to-end stories.
+   - *A day in <system>*: a 24-hour clock of the scheduled jobs. Offer it only if the system has scheduled or batch work.
+   - *Where it runs*: regions, clusters, environments and counts.
+   - *Quiz*: 5–8 click-the-box questions.
+2. **Purpose.** Is it a live walkthrough in a meeting, onboarding material people read alone, or a reference page people come back to? A walkthrough needs strong flows and a short intro. A reference page needs richer panels and fewer flows.
+3. **Who will see it.** The team only, the whole company, or people outside the company? This decides whether internal hostnames, customer names, ticket ids, cluster names and real counts can appear on the page. When in doubt, leave them out.
+4. **Sources of truth**, if the request doesn't say: repo paths, docs, deployment config, dashboards or live data the user wants used.
+
+## Step 2: Research, then show an inventory (second checkpoint)
+
+- Build the picture from the real sources. Don't guess. In a big codebase, hand the sweep to subagents and keep only their conclusions.
+- Gather:
+  - The components: what each does and stores, and its inputs and outputs.
+  - Which components are shared and which exist once per customer or instance.
+  - The outside systems each component talks to.
+  - Every scheduled job, with its schedule, if the clock tab is on.
+  - The real counts, if the "Where it runs" tab is on.
+- Group everything into **2–4 levels**, which become the horizontal bands. Examples: global / regional / customer, or edge / core / data.
+- Show the user a short inventory and wait for a reply. It should contain:
+  - The levels and their components, one line each.
+  - The outside systems.
+  - **3–5 proposed flows**, each a one-line story.
+  - The time zone for the clock. Ask if it isn't known, and always show UTC beside it.
+  - Every claim with its source (`file:line` or a link), and anything you couldn't confirm labeled **unconfirmed**. Never smooth over a gap. An unconfirmed item goes on the page labeled as unconfirmed, or stays off the page.
+
+## Step 3: Build from the template
+
+Copy `assets/template.html` to the scratchpad, rename it after the system, and change the blocks below. Edit the data, not the engine.
+
+| Block in the template | What to put there |
+|---|---|
+| `<title>`, `<h1>`, intro `<p>`, `.facts` row, `<footer>` | System name, a one-sentence description of what it does, 4–5 headline numbers, and the sources with their date and key hints. Remove the "Fictional example" sentence. |
+| `TABS` | Only the tabs the user picked; `'map'` is always first. Tabs that aren't listed are removed and the number keys renumber themselves. |
+| `N` (nodes) | One entry per component: `id`, `t` title, `s` subtitle, `l` level (`g`/`r`/`t`, or `p` for a neighbouring system), `what`, `why`, `facts[]`, `scope`, an optional `analogy`, and `sched:true` for scheduled components. A `bus:true` node is a full-width bar. |
+| `LAYOUT` | `[x, w]` per node. Rows come from `y` in `N`. Keep gaps of at least 60 px wherever boxes connect side by side. |
+| `SHORT` | Shorter title or subtitle overrides, used on the map only. |
+| `E` (edges) | `[id, from, to, label, dx, via(B), labelPos(B, geo)]`. Labels are 1–3 plain words. Ids starting with `ov-` are overview arrows, shown only in High level. Use `via` for routed lines and `dx` for a pair of up/down arrows. |
+| `DEEP` | Nodes hidden in High level. High level should show about 6–10 boxes on the core path, and the `ov-` edges bridge the gaps. |
+| `bands` | One per level: name, a one-line subtitle, and the y range. |
+| `EXT` | Outside-system pop-outs per node, positioned in empty map space. A `sat` is a single box; a `burst` is a card of chips for a long list. The `OUTSIDE ACME` tag text in `drawExtras` must name the system. |
+| `introPanel` | "Start here": one line per level, then three ideas to keep. |
+| `FLOWS` | 3–5 stories of 5–10 steps each. Each step lights `n` nodes and/or `e` edges and has a 1–2 sentence caption `c`. Use `alarm` to show a failure. |
+| `Q` | 5–8 questions; `a` is the list of correct node ids. |
+| `EV`, `TZ_OFFSET`, `TZ_LABEL`, `TZ_NAME`, `EVERY_MIN` | Clock events: `arc` for a time range, `pt` for a moment, `every` for a repeating job, `ring` for continuous work. Times are local, and every description gives UTC in brackets. Also set the zone constants, the slider's start `value` and `setTime(...)`, and the clock intro text. |
+| `LIVE`, `IDLE`, the realms section text | Deployments that serve users, with counts, and deployments that are idle. |
+| Band and tab names | Level names in the filter chips (`Global` / `Region` / `Customer`) and in `LV`. |
+
+If you drop the clock tab, the `EV` code still runs harmlessly. If you drop the flows or quiz tab, leave `FLOWS` or `Q` as `[]`.
+
+**Writing:**
+- Use plain words and active voice, and explain each piece of jargon once, in the panel.
+- `what` says what the part does. `why` says why it exists. `facts` are what a non-engineer would care about: when it runs, what breaks without it, and its limits.
+- An analogy is welcome where it helps someone picture the part (a front desk, a post office).
+- Keep the map sparse. If a detail doesn't help the audience, it goes in the panel, not on the map.
+
+## Step 4: Check the layout (required)
+
+Run `bash assets/check.sh <page.html> <shots-dir>`. It walks every state: both detail levels, every filter, every node click with its pop-outs, and every flow step. It prints `CHECK` followed by one line per problem, and saves screenshots.
+
+- **Fix the layout until the output is only `CHECK`.** Move boxes, widen gaps, shorten labels or subtitles, or use a `labelPos` or `via`. Never shrink the text. If the map is crowded, make it bigger: raise `KX`/`KY`, the band ranges and the SVG `viewBox` height.
+- `NO OUTPUT` means the page threw an error; read the console.
+- Look at the screenshots yourself before publishing.
+
+The check needs Chrome or Chromium. If it isn't found, set `CHROME=/path`. If none is available, say so, and review screenshots from another browser by hand.
+
+## Step 5: Publish as an artifact
+
+- Follow the Artifact tool's own rules (quickstart / artifact-design). The template already meets the page contract: color tokens on `:root`, dark mode, a phone-width layout, Google Fonts, and no other external assets. Keep its design rather than switching to a design system.
+- Publish the HTML file with an icon such as `map`. Give a one-sentence description.
+- Republish every revision to the **same file path**, so the URL stays the same.
+- In the reply, give the link and a few lines on what is on the page. List anything unconfirmed or left out.
+
+## Iterating
+
+- Expect several rounds of feedback. After every change, rerun the check.
+- When the user reports an overlap or clipping that the check missed, extend `assets/check.js` (in the plugin repo) to catch it, so it can't come back.
+- Keep accuracy ahead of density. A new fact goes in a panel unless it changes the story the map tells.
+
+## Reference
+
+`assets/example-acme.html` is the full fictional example with every tab on. Open it to see the target feel. Never ship its content.

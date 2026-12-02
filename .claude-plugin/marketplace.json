@@ -1,0 +1,12 @@
+{
+  "name": "naor-skills",
+  "owner": { "name": "Naor Yekutiely" },
+  "description": "Naor's personal Claude Code skills and plugins, synced across machines.",
+  "plugins": [
+    {
+      "name": "system-map",
+      "source": "./plugins/system-map",
+      "description": "Interactive live-map architecture explainer, published as a Claude artifact."
+    }
+  ]
+}
