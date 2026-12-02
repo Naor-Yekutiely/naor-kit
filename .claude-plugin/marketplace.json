@@ -13,8 +13,8 @@
     {
       "name": "conductor",
       "source": {
-        "source": "github",
-        "repo": "Naor-Yekutiely/subagents-conductor"
+        "source": "url",
+        "url": "https://github.com/Naor-Yekutiely/subagents-conductor.git"
       },
       "description": "Pixel-art stage under the prompt showing what every subagent is doing (public repo, maintained separately)."
     }
