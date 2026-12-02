@@ -41,7 +41,7 @@ document.fonts.ready.then(() => { const out = new Set(); try {
   for (const d of [false, true]) { setDetail(d); mode = 'map';
     audit(d ? 'full/overview' : 'high/overview');
     applyFilter('live'); audit(d ? 'full/everything live' : 'high/everything live');
-    for (const f of ['g', 'r', 't', 'sched']) { applyFilter(f); audit(`${d ? 'full' : 'high'}/level ${f}`); }
+    for (const f of [...document.querySelectorAll('#filters .chip')].map(b => b.dataset.f).filter(f => f !== 'all' && f !== 'live')) { applyFilter(f); audit(`${d ? 'full' : 'high'}/level ${f}`); }
     for (const n of N) { if (!d && DEEP.has(n.id)) continue; nodePanel(n.id); audit(`${d ? 'full' : 'high'}/click ${n.t}`); } }
   setDetail(true); mode = 'flows';
   for (fi = 0; fi < FLOWS.length; fi++) for (si = 0; si < FLOWS[fi].steps.length; si++) { flowPanel(); audit(`flow ${fi + 1} step ${si + 1}`); }
