@@ -17,9 +17,12 @@ claude plugin marketplace update naor-skills && claude plugin update system-map@
 
 ## Plugins
 
+Installing `system-map` also installs `conductor` (a dependency), so the two commands above set up both.
+
 | Plugin | What it does |
 |---|---|
 | `system-map` | Ask for a system architecture explainer. It asks which tabs you want (flows, a 24-hour job clock, where it runs, a quiz), researches the system, builds an interactive live map from the bundled template, checks the layout in headless Chrome, and publishes it as a Claude artifact. |
+| `conductor` | Pixel-art stage under the prompt showing what every subagent is doing. Lives in its own public repo, [subagents-conductor](https://github.com/Naor-Yekutiely/subagents-conductor); this marketplace only points to it. |
 
 ## Adding a plugin
 

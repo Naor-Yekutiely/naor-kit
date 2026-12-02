@@ -1,12 +1,22 @@
 {
   "name": "naor-skills",
-  "owner": { "name": "Naor Yekutiely" },
+  "owner": {
+    "name": "Naor Yekutiely"
+  },
   "description": "Naor's personal Claude Code skills and plugins, synced across machines.",
   "plugins": [
     {
       "name": "system-map",
       "source": "./plugins/system-map",
       "description": "Interactive live-map architecture explainer, published as a Claude artifact."
+    },
+    {
+      "name": "conductor",
+      "source": {
+        "source": "github",
+        "repo": "Naor-Yekutiely/subagents-conductor"
+      },
+      "description": "Pixel-art stage under the prompt showing what every subagent is doing (public repo, maintained separately)."
     }
   ]
 }
