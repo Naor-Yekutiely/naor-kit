@@ -52,7 +52,7 @@ Copy `assets/template.html` to the scratchpad, rename it after the system, and c
 | `N` (nodes) | One entry per component: `id`, `t` title, `s` subtitle, `l` level (`g`/`r`/`t`/`p`, see **Levels** below), `what`, `why`, `facts[]`, `scope`, an optional `analogy`, and `sched:true` for scheduled components. A `bus:true` node is a full-width bar. |
 | `LAYOUT` | `[x, w]` per node. Rows come from `y` in `N`. `N`, `LAYOUT` and `bands` use unscaled coordinates (the engine multiplies them by `KX`/`KY`); `EXT` uses final, scaled coordinates. Keep gaps of at least 60 px wherever boxes connect side by side. |
 | `SHORT` | Shorter title or subtitle overrides, used on the map only. |
-| `E` (edges) | `[id, from, to, label, dx, via(B), labelPos(B, geo)]`. Name the id `from-to` (flows and the panel refer to edges by id). Labels are 1–3 plain words. Ids starting with `ov-` are overview arrows, shown only in High level. Use `via` for routed lines and `dx` for a pair of up/down arrows. |
+| `E` (edges) | `[id, from, to, label, dx, via(B), labelPos(B, geo)]`. Name the id `from-to` (flows and the panel refer to edges by id). Labels are 1–3 plain words. Ids starting with `ov-` are overview arrows, shown only in High level. Use `via` for routed lines (at least three points) and `dx` for a pair of up/down arrows. |
 | `DEEP` | Nodes hidden in High level. High level should show about 6–10 boxes on the core path, and the `ov-` edges bridge the gaps. |
 | `bands` | One per level: name, a one-line subtitle, and the y range. |
 | `EXT` | Outside-system pop-outs per node, positioned in empty map space. A `sat` is a single box; a `burst` is a card of chips for a long list. The `OUTSIDE ACME` tag text in `drawExtras` must name the system. |
@@ -88,13 +88,16 @@ A dropped tab's section and code may stay; they are hidden and run harmlessly. I
 - Use plain words and active voice, and explain each piece of jargon once, in the panel.
 - `what` says what the part does. `why` says why it exists. `facts` are what a non-engineer would care about: when it runs, what breaks without it, and its limits.
 - An analogy is welcome where it helps someone picture the part (a front desk, a post office).
+- No copy counts on the map (`API ×2`, `3 workers`): they go stale. Say how a part scales instead ("scales out" in the subtitle) and put today's count, if it matters, in the panel or the “Where it runs” tab.
 - Keep the map sparse. If a detail doesn't help the audience, it goes in the panel, not on the map.
 
 ## Step 4: Check the layout (required)
 
-Run `bash <skill dir>/assets/check.sh <page.html> <shots-dir>`. It walks every state: both detail levels, every filter, every node click with its pop-outs, and every flow step. It prints `CHECK` followed by one line per problem, and saves screenshots.
+Run `bash <skill dir>/assets/check.sh <page.html> <shots-dir>`. It walks every state: both detail levels, every filter, every node click with its pop-outs, and every flow step. It prints `CHECK` followed by one line per problem, and saves screenshots. Besides overlaps and clipping, it reports arrows that touch a label (not only cross it), arrows that land at a box corner or slide in at a shallow angle, and arrows that run through or right next to a band title.
 
 - **Fix the layout until the output is only `CHECK`.** Move boxes, widen gaps, shorten labels or subtitles, or use a `labelPos` or `via`. Never shrink the text. If the map is crowded, make it bigger: raise `KX`/`KY`, the band ranges and the SVG `viewBox` height.
+- An arrow between bands has to cross each band's top edge somewhere. Keep that crossing clear of the band title and subtitle: route it along the far left edge (a `via` at x ≈ 12), or anywhere right of the subtitle.
+- Two arrows from one box to neighbours that sit side by side read best as one shared line that splits: give both the same `via` start and let each drop straight into its target.
 - `NO OUTPUT` means the page threw an error; read the console.
 - Look at the screenshots yourself before publishing.
 
