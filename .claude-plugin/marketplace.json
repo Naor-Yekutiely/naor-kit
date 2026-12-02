@@ -1,6 +1,7 @@
 {
   "name": "subagents-conductor",
   "owner": { "name": "Naor-Yekutiely" },
-  "description": "conductor: a live pixel-art stage under the prompt showing every subagent's current action, model, effort, tokens and health (stuck / zombie), with one-click stop",
-  "plugins": [{ "name": "conductor", "source": "./" }]
+  "description": "A live pixel-art stage under the prompt showing every subagent's current action, model, effort, tokens and health (stuck / zombie), with one-click stop",
+  "renames": { "conductor": "subagents-conductor" },
+  "plugins": [{ "name": "subagents-conductor", "source": "./" }]
 }

@@ -152,7 +152,7 @@ test('a final reply is labelled and the conductor eyes flash as it arrives', asy
   on('state.get', (_, e: any) => ({
     value: e.key === 'tracks' ? { value: { a: t({ description: 'Say hi', status: 'completed', reply: 'hi', repliedAt: NOW - 1_000, doneAt: NOW - 1_000 }) }, version: 1 } : e.key === 'size' ? { value: 'big', version: 1 } : { value: 4, version: 1 },
   }))
-  const ui = await $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: false, hint: '' } as any })
+  const ui = await $.ui.mount({ plugin: 'subagents-conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: false, hint: '' } as any })
   expect(await ui.find({ type: 'Text', text: /📨 final reply → main/ })).toBeDefined()
 })
 
@@ -180,7 +180,7 @@ test('the stage draws under the hint line, big and small; its agents leave the l
       ? { value: { a: t({ description: 'Run the tests', phase: 'tool', tool: 'Bash', action: 'Bash: npm test', model: 'claude-haiku-5-5', effort: 'high', tokens: 12400 }), b: t({ description: 'Search logs', lastAt: NOW - 90_000, steps: 7, effort: 8000 }) }, version: 1 }
       : e.key === 'size' ? { value: view, version: 1 } : { value: 4, version: 1 },
   }))
-  const hint = () => $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: true, hint: 'esc to interrupt' } as any })
+  const hint = () => $.ui.mount({ plugin: 'subagents-conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: true, hint: 'esc to interrupt' } as any })
 
   const big = await hint()
   expect((await big.find({ type: 'Text', text: /💻/ }))?.text).toBe('💻 ') // its own lead cell, beside the figure
@@ -202,7 +202,7 @@ test('the stage draws under the hint line, big and small; its agents leave the l
 
 test('back to main shows above the prompt only while a subagent is open', async ($, on) => {
   on('state.get', (_, e: any) => ({ value: e.key === 'tracks' ? { value: { a: t({ description: 'Search logs' }) }, version: 1 } : { value: 0, version: 1 } }))
-  const band = (view: object) => $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'AbovePrompt', props: { view, hasSurvey: false, isCollapsed: false, isWorking: true, maxRows: 5, bodyColumns: 80 } as any })
+  const band = (view: object) => $.ui.mount({ plugin: 'subagents-conductor', surface: 'terminal', component: 'AbovePrompt', props: { view, hasSurvey: false, isCollapsed: false, isWorking: true, maxRows: 5, bodyColumns: 80 } as any })
   const open = await band({ agentId: 'a' })
   expect(await open.find({ type: 'Button', key: 'back-to-main' })).toBeDefined()
   expect(await open.find({ type: 'Text', text: /Search logs/ })).toBeDefined()
@@ -220,11 +220,11 @@ test('stop and stop all call TaskStop for running agents only', async ($, on) =>
       ? { value: { a: t({ description: 'One' }), b: t({ description: 'Two', status: 'waiting' }), c: t({ description: 'Done', status: 'completed', doneAt: NOW - 1_000 }) }, version: 1 }
       : e.key === 'size' ? { value: 'big', version: 1 } : { value: 0, version: 1 },
   }))
-  const ui = await $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: true, hint: '' } as any })
+  const ui = await $.ui.mount({ plugin: 'subagents-conductor', surface: 'terminal', component: 'PromptHint', props: { isDraft: false, isWorking: true, hint: '' } as any })
   expect(await ui.find({ type: 'Button', key: 'stop-c' })).toBeUndefined() // a finished agent has nothing to stop
-  await $.ui.press({ plugin: 'conductor', key: 'stop-a' })
+  await $.ui.press({ plugin: 'subagents-conductor', key: 'stop-a' })
   expect(stopped).toEqual(['a'])
-  await $.ui.press({ plugin: 'conductor', key: 'stop-all' })
+  await $.ui.press({ plugin: 'subagents-conductor', key: 'stop-all' })
   expect(stopped).toEqual(['a', 'a', 'b'])
 })
 
@@ -233,7 +233,7 @@ test('subagent rows stay hidden, even after their lane has cleared; teammates ke
   const hidden: Record<string, boolean> = {}
   on('ui.render', { component: 'AgentRow', plugin: '*' } as any, (_, e: any, next: any) => ((hidden[e.requestId] = e.props.isHidden), next(e)))
   const row = (id: string, kind: string, status: string) =>
-    $.ui.mount({ plugin: 'conductor', surface: 'terminal', component: 'AgentRow', requestId: id, props: { id, rowIds: [id], isHidden: false, description: id, type: 'general-purpose', status, kind, taskStatus: status, label: id, startTime: NOW, cwd: '/', tokenCount: 0, tokenSamples: [] } as any })
+    $.ui.mount({ plugin: 'subagents-conductor', surface: 'terminal', component: 'AgentRow', requestId: id, props: { id, rowIds: [id], isHidden: false, description: id, type: 'general-purpose', status, kind, taskStatus: status, label: id, startTime: NOW, cwd: '/', tokenCount: 0, tokenSamples: [] } as any })
   await row('old', 'local_agent', 'killed')
   await row('mate', 'in_process_teammate', 'running')
   expect(hidden).toEqual({ old: true, mate: false })
