@@ -1,11 +1,8 @@
 {
   "name": "system-map",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build an interactive live-map architecture explainer for a system (levels, click panels, flows, releases and rollbacks, job clock, quiz) and publish it as a Claude artifact.",
   "author": {
     "name": "Naor Yekutiely"
-  },
-  "dependencies": [
-    "conductor"
-  ]
+  }
 }
