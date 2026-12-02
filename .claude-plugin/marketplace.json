@@ -9,14 +9,6 @@
       "name": "system-map",
       "source": "./plugins/system-map",
       "description": "Interactive live-map architecture explainer, published as a Claude artifact."
-    },
-    {
-      "name": "conductor",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/Naor-Yekutiely/subagents-conductor.git"
-      },
-      "description": "Pixel-art stage under the prompt showing what every subagent is doing (public repo, maintained separately)."
     }
   ]
 }
