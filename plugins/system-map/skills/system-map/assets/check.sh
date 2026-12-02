@@ -16,6 +16,6 @@ run --virtual-time-budget=5000 --dump-dom "file://$tmp/chk.html" | python3 -c "i
 if [ $# -ge 2 ]; then
   mkdir -p "$2"
   python3 -c "import sys; s=open(sys.argv[1]).read(); open(sys.argv[3],'w').write(s+'\n<script>'+open(sys.argv[2]).read()+'</script>')" "$page" "$here/shots.js" "$tmp/shot.html"
-  for h in high full live node flow; do run --window-size=1600,1250 --virtual-time-budget=3000 --screenshot="$(cd "$2" && pwd)/shot-$h.png" "file://$tmp/shot.html#$h"; done
+  for h in high full live node flow deploy; do run --window-size=1600,1250 --virtual-time-budget=3000 --screenshot="$(cd "$2" && pwd)/shot-$h.png" "file://$tmp/shot.html#$h"; done
   echo "screenshots in $2"
 fi
