@@ -1,8 +1,19 @@
 {
   "name": "system-map",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Build an interactive live-map architecture explainer for a system (levels, click panels, flows, releases and rollbacks, job clock, quiz) and publish it as a Claude artifact.",
   "author": {
-    "name": "Naor Yekutiely"
-  }
+    "name": "Naor-Yekutiely",
+    "url": "https://github.com/Naor-Yekutiely"
+  },
+  "homepage": "https://github.com/Naor-Yekutiely/naor-kit/tree/main/plugins/system-map",
+  "repository": "https://github.com/Naor-Yekutiely/naor-kit",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "system-design",
+    "diagram",
+    "onboarding",
+    "artifact"
+  ]
 }

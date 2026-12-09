@@ -1,6 +1,6 @@
 {
   "name": "subagents-conductor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Pixel-art stage under the prompt: main conducting its subagents, each one's current action, runtime, model, effort, tokens and health (stuck / zombie)",
   "types": "./types/index.d.ts",
   "network": {
@@ -10,8 +10,8 @@
     "name": "Naor-Yekutiely",
     "url": "https://github.com/Naor-Yekutiely"
   },
-  "homepage": "https://github.com/Naor-Yekutiely/subagents-conductor",
-  "repository": "https://github.com/Naor-Yekutiely/subagents-conductor",
+  "homepage": "https://github.com/Naor-Yekutiely/naor-kit/tree/main/plugins/subagents-conductor",
+  "repository": "https://github.com/Naor-Yekutiely/naor-kit",
   "license": "MIT",
   "keywords": [
     "subagents",

@@ -2,12 +2,12 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyte>=0.8", "pillow>=10"]
 # ///
-"""Regenerate assets/demo.gif from a real Claude Code session.
+"""Regenerate docs/subagents-conductor/demo.gif (at the repo root) from a real Claude Code session.
 
-    uv run scripts/demo/make-demo.py              # record, render, encode
+    uv run scripts/demo/make-demo.py              # from plugins/subagents-conductor: record, render, encode
     uv run scripts/demo/make-demo.py --from REC   # re-render a saved recording
 
-Runs `claude --plugin-dir <this repo>` in a virtual terminal (pyte), types a
+Runs `claude --plugin-dir <this plugin>` in a virtual terminal (pyte), types a
 prompt that starts three background agents, then clicks by what is on screen:
 an agent's name, "back to main", one agent's stop button. It waits for the
 stage to clear, draws every screen with a click highlight, and encodes the
@@ -441,7 +441,7 @@ def main():
     selftest()
     ap = argparse.ArgumentParser()
     ap.add_argument('--from', dest='src', type=Path, help='a recording saved by an earlier run')
-    ap.add_argument('--out', type=Path, default=REPO / 'assets/demo.gif')
+    ap.add_argument('--out', type=Path, default=REPO.parents[1] / 'docs/subagents-conductor/demo.gif')
     a = ap.parse_args()
     src = a.src or record(Path(tempfile.gettempdir()) / 'conductor-demo.json.gz')
     print('recording:', src)
