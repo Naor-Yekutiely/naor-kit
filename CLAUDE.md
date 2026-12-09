@@ -18,7 +18,9 @@ A public Claude Code plugin marketplace. `.claude-plugin/marketplace.json` lists
   change is not done.
 - **Media stays out of plugins.** Screenshots and demo GIFs go in `docs/<name>/`, not inside `plugins/<name>/`:
   everything in a plugin folder is downloaded on every install. PNGs elsewhere are gitignored. The plugin's own
-  `.claude-plugin/icon.png` is the one exception.
+  `.claude-plugin/icon.png` is the one exception. Rebuild media with its script when the plugin's look changes:
+  `scripts/system-map-gif.sh` (system-map's README GIF), `plugins/subagents-conductor/scripts/demo/make-demo.py`
+  (conductor's demo GIF; a live session that costs tokens).
 
 ## Adding a plugin
 

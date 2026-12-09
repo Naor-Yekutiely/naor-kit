@@ -34,7 +34,7 @@ claude plugin update <plugin>@naor-kit
 
 ## system-map
 
-![The map tab of the fictional Acme Parcel example: three bands of components with one box selected, its outside sources popped out, and a side panel explaining what it does](docs/system-map/map.png)
+![The map of the fictional Acme Parcel example in Full detail with Everything live on: three bands of components, every arrow lit with requests flowing along it, and a Start here panel](docs/system-map/map.gif)
 
 Builds a "live map" of a software system: one self-contained HTML page that explains what the parts are,
 how they connect and how data moves through them, for engineers and non-engineers alike. Claude publishes it as a
