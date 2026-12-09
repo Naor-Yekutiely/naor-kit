@@ -1,14 +1,20 @@
 {
-  "name": "naor-skills",
+  "name": "naor-kit",
   "owner": {
-    "name": "Naor Yekutiely"
+    "name": "Naor-Yekutiely",
+    "url": "https://github.com/Naor-Yekutiely"
   },
-  "description": "Naor's personal Claude Code skills and plugins, synced across machines.",
+  "description": "Claude Code plugins, skills and mods by Naor-Yekutiely. Each plugin installs on its own.",
   "plugins": [
     {
       "name": "system-map",
       "source": "./plugins/system-map",
-      "description": "Interactive live-map architecture explainer, published as a Claude artifact."
+      "description": "Interactive live-map architecture explainer for a software system, published as a Claude artifact."
+    },
+    {
+      "name": "subagents-conductor",
+      "source": "./plugins/subagents-conductor",
+      "description": "A live pixel-art stage under the prompt showing every subagent's current action, model, effort, tokens and health (stuck / zombie), with one-click stop"
     }
   ]
 }
