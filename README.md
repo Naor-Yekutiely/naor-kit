@@ -12,7 +12,7 @@ in one marketplace. Each plugin stands alone: install only the ones you want.
 
 ## Install
 
-Run a plugin's install command from the table in a shell. The first one also adds the `naor-kit` marketplace.
+Run a plugin's install command, from the table or its own section, in a shell. The first one also adds the `naor-kit` marketplace.
 Add `--scope project` to install a plugin for one project only; the default, user scope, loads it in every session.
 
 Prefer to work inside a Claude Code session? Add the marketplace once, then pick plugins from `/plugin`:
@@ -53,6 +53,12 @@ Claude artifact, so you get a link to share.
 
 ![The Ship a change tab: a release stepped through stage by stage, showing which copies run which version and where requests go](docs/system-map/ship-a-change.png)
 
+**Install**
+
+```bash
+claude plugin install system-map --marketplace Naor-Yekutiely/naor-kit
+```
+
 **Use it.** Ask Claude Code for an architecture overview of a system, for example:
 
 ```
@@ -87,6 +93,12 @@ at its subagents, one coloured figure per agent, and wires that light up while t
 Click a subagent's name to open its transcript, and use `✖ stop` / `✖ stop all` to kill runaway agents in one click.
 It spends **no tokens**: it only reads the agent list and the subagents' own steps.
 
+**Install**
+
+```bash
+claude plugin install subagents-conductor --marketplace Naor-Yekutiely/naor-kit
+```
+
 **Use it.** Ask Claude to start a few subagents; the stage appears under the prompt while they run.
 `/conductor big` shows 4 rows per agent (the default), `/conductor small` shows 2. The choice is remembered.
 
@@ -94,7 +106,7 @@ It spends **no tokens**: it only reads the agent list and the subagents' own ste
 
 **Moved here** from `Naor-Yekutiely/subagents-conductor`. Installs from that marketplace keep receiving updates
 from this repo; to switch, run `claude plugin uninstall subagents-conductor@subagents-conductor` and install it with
-the command in the table. More in its [README](plugins/subagents-conductor/README.md) and
+the command above. More in its [README](plugins/subagents-conductor/README.md) and
 [design notes](plugins/subagents-conductor/DESIGN.md).
 
 ---

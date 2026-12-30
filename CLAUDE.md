@@ -11,7 +11,7 @@ A public Claude Code plugin marketplace. `.claude-plugin/marketplace.json` lists
 - **Keep the README in step, in the same change.** Whenever you add, rename, change what a plugin does, change its
   requirements, or remove a plugin, update `README.md`:
   - its row in the **Plugins** table (name, one line on what it does, install command);
-  - its own section (what it does, how to use it, what it needs);
+  - its own section (what it does, install command, how to use it, what it needs);
   - the install/update/uninstall examples if they name it.
 
   If the plugin has its own `plugins/<name>/README.md`, update that too. A plugin change without the matching README
